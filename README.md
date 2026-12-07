@@ -39,6 +39,27 @@ entidade, avaliação pelo microfone e uso offline.
   áudio, letra e imagens ficam no aparelho.
 - **Login e cadastro** — visitantes exploram o acervo; o uso completo
   (microfone, notas, favoritos e downloads) exige conta.
+- **Só pontos completos no catálogo** — sem estar logado como admin, a
+  home, a busca, o ranking e o karaokê só mostram pontos com áudio + letra
+  + sincronismo. Ponto sem um dos três fica oculto do público (não é
+  apagado) e aparece só para o admin, com o selo "Rascunho".
+- **Créditos de origem** — cada ponto pode ter autor/intérprete, fonte e
+  link da origem (ex.: YouTube), exibidos na página do ponto com o link
+  "Ver original no YouTube".
+- **Pedido de remoção do áudio** — qualquer visitante pode pedir a remoção
+  de um áudio na página do ponto, informando o motivo e um contato
+  opcional. O pedido fica registrado para o admin, que pode despublicar o
+  ponto com um clique e marcar o pedido como resolvido. Nada é apagado
+  automaticamente.
+- **Contribuição de membros** — usuário logado (não admin) pode enviar um
+  ponto em "Contribuir". O envio fica pendente e oculto até o admin
+  aprovar; aprovado, segue a mesma regra de só aparecer com áudio + letra
+  + sincronismo.
+- **Cadastro em tela exclusiva** — criar e editar ponto acontece numa
+  página só dele (`admin/ponto-editar.php`), com dados, áudio, letra,
+  imagens e créditos. Ao salvar, você continua na mesma tela, na seção
+  que salvou. Áudio e letra só são substituídos com confirmação explícita,
+  e o arquivo antigo vai para um backup antes da troca.
 - **Editor de sincronismo** — ferramenta própria para marcar o tempo de cada
   linha da letra sobre o áudio e exportar o arquivo do ponto.
 - **Biblioteca de imagens** — o admin envia imagens (JPG/PNG/WebP) e vincula
@@ -102,7 +123,10 @@ Em produção o app foi pensado para rodar sob um subcaminho (ex.:
 index.php            Início (Mais Tocadas, fileiras por entidade), Buscar e Biblioteca
 ponto.php            Tela de karaokê
 auth.php             Cadastro, login e logout
-admin/               Gestão do acervo (upload de áudio e letra)
+admin/               Gestão do acervo: listagem, tela exclusiva de cadastro/edição
+                     de cada ponto (admin/ponto-editar.php), pedidos de remoção
+                     (admin/remocoes.php) e biblioteca de imagens
+contribuir.php       Envio de ponto por membro logado (fica pendente p/ aprovar)
 editor/              Editor de sincronismo de letra e áudio
 api/                 Endpoints JSON (pontos, ranking, play, favoritos, notas, auth)
 assets/              CSS, JS, ícones e imagens das entidades

@@ -36,6 +36,14 @@ $stmt->bindValue(1, $limite, PDO::PARAM_INT);
 $stmt->execute();
 $itens = $stmt->fetchAll();
 
+// O ranking de cantores não pode apontar para ponto que o público não vê.
+if (!is_admin_user()) {
+    $itens = array_values(array_filter($itens, static function ($item) {
+        $p = buscar_ponto((int) $item['ponto_id']);
+        return $p !== null && ponto_visivel_para($p);
+    }));
+}
+
 foreach ($itens as &$item) {
     $item['ponto_id'] = (int) $item['ponto_id'];
     $item['nota'] = (float) $item['nota'];

@@ -12,7 +12,8 @@ $user = current_user();
 $entidade = trim((string) ($_GET['entidade'] ?? ''));
 $q = trim((string) ($_GET['q'] ?? ''));
 
-$sql = 'SELECT id, titulo, entidade, linha, audio_arquivo, ponto_arquivo, status, plays
+$sql = 'SELECT id, titulo, entidade, linha, audio_arquivo, ponto_arquivo, status,
+               contribuicao_status, plays
         FROM pontos WHERE status <> :oculto';
 $params = [':oculto' => 'oculto'];
 if ($entidade !== '' && in_array($entidade, entidades(), true)) {
@@ -28,7 +29,9 @@ $sql .= (string) ($_GET['ordem'] ?? '') === 'mais_tocadas'
     : ' ORDER BY id';
 $stmt = db()->prepare($sql);
 $stmt->execute($params);
-$pontos = $stmt->fetchAll();
+// Pontos incompletos (sem áudio, sem letra ou sem sincronismo) ficam
+// ocultos do público; o admin vê todos, com o motivo da incompletude.
+$pontos = pontos_visiveis($stmt->fetchAll(), $user);
 
 $favoritos = [];
 if ($user !== null && $pontos !== []) {
@@ -41,18 +44,22 @@ if ($user !== null && $pontos !== []) {
 
 $saida = [];
 foreach ($pontos as $p) {
+    $comp = ponto_completude($p);
     $saida[] = [
-        'id'         => (int) $p['id'],
-        'titulo'     => $p['titulo'],
-        'entidade'   => $p['entidade'],
-        'linha'      => $p['linha'],
-        'status'     => $p['status'],
-        'plays'      => (int) ($p['plays'] ?? 0),
-        'tem_audio'  => !empty($p['audio_arquivo']),
-        'tem_letra'  => !empty($p['ponto_arquivo']),
-        'favorito'   => in_array((int) $p['id'], $favoritos, true),
-        'url'        => u('ponto.php?id=' . (int) $p['id']),
-        'imagem'     => u('assets/img/entidades/' . entidade_slug((string) $p['entidade']) . '.svg'),
+        'id'              => (int) $p['id'],
+        'titulo'          => $p['titulo'],
+        'entidade'        => $p['entidade'],
+        'linha'           => $p['linha'],
+        'status'          => $p['status'],
+        'plays'           => (int) ($p['plays'] ?? 0),
+        'tem_audio'       => $comp['tem_audio'],
+        'tem_letra'       => $comp['tem_letra'],
+        'tem_sincronismo' => $comp['tem_sincronismo'],
+        'completo'        => $comp['completo'],
+        'faltando'        => $comp['faltando'],
+        'favorito'        => in_array((int) $p['id'], $favoritos, true),
+        'url'             => u('ponto.php?id=' . (int) $p['id']),
+        'imagem'          => u('assets/img/entidades/' . entidade_slug((string) $p['entidade']) . '.svg'),
     ];
 }
 

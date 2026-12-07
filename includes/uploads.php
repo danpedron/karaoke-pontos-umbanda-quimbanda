@@ -73,6 +73,22 @@ function ponto_nome_ponto(int $ponto_id): string
     return 'ponto-' . $ponto_id . '.ponto';
 }
 
+/**
+ * Faz backup de um arquivo antes de ele ser substituído ou removido: copia
+ * para "<arquivo>.bak-AAAAMMDDHHMMSS" no mesmo diretório. Sem o backup, um
+ * envio errado sobrescrevia o áudio ou a letra sem volta (foi o que
+ * aconteceu com o Dan no admin antigo). Não faz nada se não existir arquivo.
+ */
+function backup_arquivo(string $caminho): void
+{
+    if (!is_file($caminho)) {
+        return;
+    }
+    $backup = $caminho . '.bak-' . date('YmdHis');
+    @copy($caminho, $backup);
+    @chmod($backup, 0664);
+}
+
 // --- Imagens da biblioteca --------------------------------------------------
 // JPG/PNG/WebP, até IMAGEM_MAX_BYTES. O arquivo recebe nome único
 // (img-<aleatório>.<ext>) — o nome enviado pelo navegador nunca é usado no

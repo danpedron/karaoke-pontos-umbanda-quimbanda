@@ -27,11 +27,18 @@ CREATE TABLE IF NOT EXISTS pontos (
     ponto_arquivo  VARCHAR(190) NULL COMMENT 'Nome do arquivo em data/pontos/ (ex.: ponto-3.ponto)',
     plays          INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Número de execuções do áudio (ranking Mais Tocadas)',
     status         ENUM('aguardando','publicado','oculto') NOT NULL DEFAULT 'aguardando',
+    credito_autor  VARCHAR(200) NULL COMMENT 'Autor/intérprete do ponto (texto livre)',
+    credito_fonte  VARCHAR(60) NULL COMMENT 'Fonte do áudio/letra (ex.: YouTube)',
+    credito_url    VARCHAR(500) NULL COMMENT 'Link da origem (ex.: URL do YouTube de onde veio)',
+    contribuicao_status ENUM('aprovado','pendente','rejeitado') NOT NULL DEFAULT 'aprovado' COMMENT 'Aprovação de contribuição de membro',
+    contribuido_por INT UNSIGNED NULL COMMENT 'Usuário que enviou o ponto (NULL = criado pelo admin)',
+    contribuicao_motivo VARCHAR(500) NULL COMMENT 'Motivo da rejeição, quando o admin rejeita',
     criado_em      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     KEY idx_pontos_entidade (entidade),
-    KEY idx_pontos_status (status)
+    KEY idx_pontos_status (status),
+    CONSTRAINT fk_pontos_contribuido_por FOREIGN KEY (contribuido_por) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS favoritos (
@@ -80,4 +87,23 @@ CREATE TABLE IF NOT EXISTS historico_notas (
     KEY idx_hist_user (user_id, criado_em),
     CONSTRAINT fk_hist_user  FOREIGN KEY (user_id)  REFERENCES users (id)  ON DELETE CASCADE,
     CONSTRAINT fk_hist_ponto FOREIGN KEY (ponto_id) REFERENCES pontos (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Pedidos de remoção do áudio: qualquer visitante/usuário pode pedir,
+-- informando motivo e contato (opcional). O pedido fica registrado para o
+-- admin (lista em admin/remocoes.php); nada é apagado automaticamente.
+CREATE TABLE IF NOT EXISTS remocao_pedidos (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    ponto_id     INT UNSIGNED NOT NULL,
+    user_id      INT UNSIGNED NULL COMMENT 'Quem pediu, quando logado (NULL = visitante)',
+    motivo       TEXT NOT NULL COMMENT 'Motivo do pedido de remoção',
+    contato      VARCHAR(190) NULL COMMENT 'Contato de quem pediu (opcional)',
+    status       ENUM('pendente','resolvido') NOT NULL DEFAULT 'pendente',
+    criado_em    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    resolvido_em DATETIME NULL,
+    PRIMARY KEY (id),
+    KEY idx_remocao_ponto (ponto_id, status),
+    KEY idx_remocao_status (status, criado_em),
+    CONSTRAINT fk_remocao_ponto FOREIGN KEY (ponto_id) REFERENCES pontos (id) ON DELETE CASCADE,
+    CONSTRAINT fk_remocao_user  FOREIGN KEY (user_id)  REFERENCES users (id)  ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

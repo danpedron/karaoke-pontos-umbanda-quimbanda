@@ -22,7 +22,8 @@ if (!csrf_check(is_string($token) ? $token : null)) {
 }
 
 $ponto_id = (int) ($dados['ponto_id'] ?? 0);
-if ($ponto_id <= 0 || buscar_ponto($ponto_id) === null) {
+$ponto = $ponto_id > 0 ? buscar_ponto($ponto_id) : null;
+if ($ponto === null || (!is_admin_user($user) && !ponto_visivel_para($ponto, $user))) {
     json_response(['erro' => 'Ponto não encontrado.'], 404);
 }
 

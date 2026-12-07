@@ -33,6 +33,11 @@ if ($ponto === null || ((string) $ponto['status'] === 'oculto' && !is_admin_user
     json_response(['erro' => 'Ponto não encontrado.'], 404);
 }
 
+// Ponto incompleto não tem execução para contar (o público nem o vê).
+if (!is_admin_user() && !ponto_completude($ponto)['completo']) {
+    json_response(['erro' => 'Este ponto ainda está incompleto.'], 409);
+}
+
 // Sem áudio não há execução real para contar.
 $tem_audio = !empty($ponto['audio_arquivo'])
     && is_file(AUDIO_DIR . '/' . basename((string) $ponto['audio_arquivo']));

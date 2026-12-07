@@ -59,7 +59,7 @@ pagina_topo('Editor de sincronismo', $user);
 </form>
 
 <?php if ($selecionado === null): ?>
-  <p class="vazio">Nenhum ponto cadastrado. <a href="<?= e(u('admin/index.php')) ?>">Crie um ponto no admin</a> primeiro.</p>
+  <p class="vazio">Nenhum ponto cadastrado. <a href="<?= e(u('admin/ponto-editar.php')) ?>">Crie um ponto no admin</a> primeiro.</p>
 <?php else: ?>
   <section class="editor-painel">
     <h2><?= e((string) $selecionado['titulo']) ?> — <?= e((string) $selecionado['entidade']) ?></h2>

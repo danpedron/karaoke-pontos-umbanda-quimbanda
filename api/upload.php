@@ -45,6 +45,7 @@ if ($ponto === null) {
 
 if ($acao === 'upload_audio') {
     $destino = AUDIO_DIR . '/' . audio_nome_ponto($ponto_id);
+    backup_arquivo($destino); // o antigo vai para .bak antes de ser trocado
     $erro = upload_validar_e_mover(
         $_FILES['audio'] ?? [], ['mp3'], UPLOAD_MAX_MB * 1024 * 1024, $destino
     );
@@ -58,6 +59,7 @@ if ($acao === 'upload_audio') {
 
 if ($acao === 'upload_ponto') {
     $destino = PONTO_DIR . '/' . ponto_nome_ponto($ponto_id);
+    backup_arquivo($destino); // o antigo vai para .bak antes de ser trocado
     $erro = upload_validar_e_mover(
         $_FILES['ponto'] ?? [], ['ponto', 'txt'], 1024 * 1024, $destino
     );
@@ -87,6 +89,7 @@ if ($acao === 'save_ponto') {
         }
     }
     $destino = PONTO_DIR . '/' . ponto_nome_ponto($ponto_id);
+    backup_arquivo($destino); // a letra antiga vai para .bak antes de salvar
     if (file_put_contents($destino, $conteudo) === false) {
         json_response(['erro' => 'Não foi possível gravar o arquivo .ponto.'], 500);
     }

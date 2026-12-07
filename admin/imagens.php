@@ -7,7 +7,7 @@
  * Reutilização: a MESMA imagem pode ser vinculada a vários pontos — o
  * arquivo é guardado uma só vez em data/imagens/ e o vínculo vive em
  * ponto_imagem. Vincular/desvincular e ordenar é feito na edição de cada
- * ponto, em admin/index.php ("Imagens do slideshow").
+ * ponto, em admin/ponto-editar.php ("Imagens do slideshow").
  */
 
 declare(strict_types=1);
@@ -120,7 +120,7 @@ pagina_topo('Admin — Biblioteca de imagens', $user, [
 ?>
 
 <h1>Biblioteca de imagens</h1>
-<p class="subtitulo">Aqui você envia as imagens da reprodução do karaokê. A mesma imagem pode ser usada em vários pontos: o arquivo é guardado uma só vez e cada ponto só <strong>vincula</strong> a imagem, na ordem do slideshow. Para vincular, abra o ponto em <a href="<?= e(u('admin/index.php')) ?>">Admin → Acervo</a>, na seção "Imagens do slideshow".</p>
+<p class="subtitulo">Aqui você envia as imagens da reprodução do karaokê. A mesma imagem pode ser usada em vários pontos: o arquivo é guardado uma só vez e cada ponto só <strong>vincula</strong> a imagem, na ordem do slideshow. Para vincular, abra o ponto em <a href="<?= e(u('admin/index.php')) ?>">Admin → Acervo</a> e clique em <strong>Editar</strong>, na seção "Imagens do slideshow".</p>
 <p><a href="<?= e(u('admin/index.php')) ?>">← Voltar ao acervo</a></p>
 
 <?php foreach ($mensagens as $m): ?><p class="alerta-ok" role="status"><?= e($m) ?></p><?php endforeach; ?>

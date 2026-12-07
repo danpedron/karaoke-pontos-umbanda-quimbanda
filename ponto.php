@@ -16,11 +16,13 @@ $user = current_user();
 $id = (int) ($_GET['id'] ?? 0);
 $ponto = $id > 0 ? buscar_ponto($id) : null;
 
-// Ponto oculto (despublicado) só aparece para o admin.
-if ($ponto === null || ((string) $ponto['status'] === 'oculto' && !is_admin_user($user))) {
+// Ponto oculto, incompleto (sem áudio, sem letra ou sem sincronismo) ou
+// contribuição pendente só aparece para o admin — para o público, é como
+// se não existisse (nada de karaokê vazio).
+if ($ponto === null || !ponto_visivel_para($ponto, $user)) {
     http_response_code(404);
     pagina_topo('Ponto não encontrado', $user);
-    echo '<p class="vazio">Ponto não encontrado ou indisponível. <a href="' . e(u('index.php')) . '">Voltar ao catálogo</a>.</p>';
+    echo '<p class="vazio">Ponto não encontrado ou indisponível — este ponto ainda não tem áudio, letra e sincronismo completos. <a href="' . e(u('index.php')) . '">Voltar ao catálogo</a>.</p>';
     pagina_rodape(['assets/js/app.js'], false);
     exit;
 }
@@ -40,7 +42,23 @@ $audio_url = $tem_audio
 // Sem imagem vinculada, o fallback é a arte da entidade (SVG local).
 $imagens = imagens_urls_do_ponto($id, (string) $ponto['entidade']);
 
-// Favorito atual (só logado).
+// Créditos de origem (autor/intérprete, fonte e link), quando cadastrados.
+$credito_autor = trim((string) ($ponto['credito_autor'] ?? ''));
+$credito_fonte = trim((string) ($ponto['credito_fonte'] ?? ''));
+$credito_url = trim((string) ($ponto['credito_url'] ?? ''));
+$tem_creditos = $credito_autor !== '' || $credito_fonte !== '' || $credito_url !== '';
+// Já existe pedido de remoção pendente para este ponto? (só informa; o
+// formulário continua disponível.)
+$tem_remocao_pendente = false;
+try {
+    $stmt = db()->prepare(
+        'SELECT 1 FROM remocao_pedidos WHERE ponto_id = ? AND status = ? LIMIT 1'
+    );
+    $stmt->execute([$id, 'pendente']);
+    $tem_remocao_pendente = (bool) $stmt->fetch();
+} catch (PDOException $e) {
+    $tem_remocao_pendente = false; // tabela ainda sem migration 003
+}
 $eh_favorito = false;
 if ($user !== null) {
     $stmt = db()->prepare('SELECT 1 FROM favoritos WHERE user_id = ? AND ponto_id = ?');
@@ -82,6 +100,13 @@ pagina_topo((string) $ponto['titulo'], $user, [], 'sem-player');
         <?php if ($tem_letra): ?><span class="ok">Letra disponível</span>
         <?php else: ?><span class="pendente">Letra a enviar</span><?php endif; ?>
       </p>
+      <?php if ($tem_creditos): ?>
+        <p class="creditos">
+          <?php if ($credito_autor !== ''): ?>Créditos: <?= e($credito_autor) ?><?php endif; ?>
+          <?php if ($credito_fonte !== ''): ?><?= $credito_autor !== '' ? ' · ' : '' ?>Fonte: <?= e($credito_fonte) ?><?php endif; ?>
+          <?php if ($credito_url !== ''): ?> · <a href="<?= e($credito_url) ?>" target="_blank" rel="noopener">Ver original no YouTube</a><?php endif; ?>
+        </p>
+      <?php endif; ?>
     </div>
     <?php if ($user !== null): ?>
       <button type="button" class="botao-favorito<?= $eh_favorito ? ' favorito-ativo' : '' ?>"
@@ -168,6 +193,32 @@ pagina_topo((string) $ponto['titulo'], $user, [], 'sem-player');
       <p class="mic-ao-vivo" id="mic-ao-vivo" aria-live="polite">Microfone desligado.</p>
       <div id="resultado-nota" class="resultado-nota" hidden></div>
     <?php endif; ?>
+  </section>
+
+  <section class="remocao" id="remocao" aria-label="Solicitar remoção do áudio">
+    <h2>Solicitar remoção do áudio</h2>
+    <p>Se este áudio é seu ou viola algum direito, peça a remoção. O pedido vai para o administrador, que avalia e pode despublicar o ponto — nada é apagado automaticamente.</p>
+    <?php if (($_GET['remocao'] ?? '') === 'enviado'): ?>
+      <p class="alerta-ok" role="status">Pedido de remoção enviado. O administrador vai avaliar e pode despublicar o ponto enquanto analisa.</p>
+    <?php elseif (($_GET['remocao'] ?? '') === 'ja-existe'): ?>
+      <p class="alerta-ok" role="status">Já existe um pedido de remoção pendente para este ponto.</p>
+    <?php elseif (($_GET['remocao'] ?? '') === 'erro'): ?>
+      <p class="alerta-erro" role="alert">Não foi possível enviar o pedido. Informe o motivo e tente de novo.</p>
+    <?php endif; ?>
+    <?php if ($tem_remocao_pendente): ?>
+      <p class="aviso">Há um pedido de remoção pendente para este ponto, aguardando avaliação do administrador.</p>
+    <?php endif; ?>
+    <form class="formulario" method="post" action="<?= e(u('api/remocao.php')) ?>">
+      <?= csrf_field() ?>
+      <input type="hidden" name="ponto_id" value="<?= $id ?>">
+      <label>Motivo do pedido
+        <textarea name="motivo" required maxlength="2000" rows="3" placeholder="Ex.: este áudio é da minha gravação e não autorizei a publicação"></textarea>
+      </label>
+      <label>Seu contato (opcional)
+        <input type="text" name="contato" maxlength="190" placeholder="E-mail ou WhatsApp para retorno">
+      </label>
+      <button type="submit" class="botao botao-secundario">Enviar pedido de remoção</button>
+    </form>
   </section>
 </article>
 

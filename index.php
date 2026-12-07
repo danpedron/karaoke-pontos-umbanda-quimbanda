@@ -21,16 +21,18 @@ $eh_busca = $view === 'buscar' || $q !== '' || $entidade !== '';
 $eh_biblioteca = $view === 'biblioteca' && !$eh_busca;
 
 // --- Pontos visíveis ao público ---
+// Só entram os completos (áudio + letra + sincronismo) e aprovados; os
+// incompletos ficam ocultos para visitantes e usuários comuns. O admin vê
+// todos, com o selo de incompleto/rascunho (ver ponto_visivel_para).
 $stmt = db()->prepare('SELECT * FROM pontos WHERE status <> :oculto ORDER BY id');
 $stmt->execute([':oculto' => 'oculto']);
-$todos = $stmt->fetchAll();
+$todos = pontos_visiveis($stmt->fetchAll(), $user);
 
-// --- Ranking: Top 10 por execuções ---
-$stmt = db()->prepare(
-    'SELECT * FROM pontos WHERE status <> :oculto ORDER BY plays DESC, id ASC LIMIT 10'
-);
-$stmt->execute([':oculto' => 'oculto']);
-$ranking = $stmt->fetchAll();
+// --- Ranking: Top 10 por execuções (derivado dos pontos visíveis) ---
+$por_plays = $todos;
+usort($por_plays, static fn ($a, $b) => ((int) $b['plays'] <=> (int) $a['plays'])
+    ?: ((int) $a['id'] <=> (int) $b['id']));
+$ranking = array_slice($por_plays, 0, 10);
 $total_plays = array_sum(array_map(static fn ($p) => (int) $p['plays'], $todos));
 
 // --- Ranking de cantores: melhor nota de cada usuário em cada ponto ---
@@ -52,6 +54,15 @@ $cantores = db()->query(
      ORDER BY h.nota DESC, h.criado_em ASC
      LIMIT 10'
 )->fetchAll();
+// O ranking de cantores não pode apontar para ponto que o público não vê:
+// filtra fora as performances de pontos incompletos ou pendentes (o admin
+// continua vendo todas).
+if (!is_admin_user($user)) {
+    $cantores = array_values(array_filter($cantores, static function ($c) {
+        $p = buscar_ponto((int) $c['ponto_id']);
+        return $p !== null && ponto_visivel_para($p);
+    }));
+}
 
 // --- Capas: primeira imagem vinculada de cada ponto (biblioteca) ---
 $capas = primeiras_imagens_pontos(array_column($todos, 'id'));
@@ -106,6 +117,7 @@ function spot_card(array $ponto, ?array $user, array $favoritos, array $capas = 
 {
     $tem_audio = !empty($ponto['audio_arquivo']);
     $tem_letra = !empty($ponto['ponto_arquivo']);
+    $comp = ponto_completude($ponto);
     $slug = entidade_slug((string) $ponto['entidade']);
     $capa = $capas[(int) $ponto['id']]
         ?? u('assets/img/entidades/' . $slug . '.svg');
@@ -127,6 +139,9 @@ function spot_card(array $ponto, ?array $user, array $favoritos, array $capas = 
         <?php else: ?><span class="pendente">Áudio a enviar</span><?php endif; ?>
         <?php if ($tem_letra): ?><span class="ok">Letra disponível</span>
         <?php else: ?><span class="pendente">Letra a enviar</span><?php endif; ?>
+        <?php if ($user !== null && is_admin_user($user) && !$comp['completo']): ?>
+          <span class="pendente">Rascunho — <?= e(implode(', ', ponto_completude_rotulos($comp))) ?> (oculto do público)</span>
+        <?php endif; ?>
       </p>
       <div class="spot-acoes">
         <a class="botao" href="<?= e(u('ponto.php?id=' . (int) $ponto['id'])) ?>">Cantar</a>

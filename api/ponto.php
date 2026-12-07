@@ -13,7 +13,7 @@ $user = current_user();
 $id = (int) ($_GET['id'] ?? 0);
 $ponto = $id > 0 ? buscar_ponto($id) : null;
 
-if ($ponto === null || ((string) $ponto['status'] === 'oculto' && !is_admin_user($user))) {
+if ($ponto === null || !ponto_visivel_para($ponto, $user)) {
     json_response(['erro' => 'Ponto não encontrado.'], 404);
 }
 
@@ -46,6 +46,12 @@ json_response([
     'plays'     => (int) ($ponto['plays'] ?? 0),
     'tem_audio' => $tem_audio,
     'tem_letra' => $linhas !== [],
+    'tem_sincronismo' => (bool) array_filter(
+        $linhas, static fn ($l) => $l['tempo'] !== null && trim((string) $l['texto']) !== ''
+    ),
+    'credito_autor' => $ponto['credito_autor'] ?? null,
+    'credito_fonte' => $ponto['credito_fonte'] ?? null,
+    'credito_url'   => $ponto['credito_url'] ?? null,
     'audio_url' => $tem_audio
         ? u('data/audio/' . rawurlencode(basename((string) $ponto['audio_arquivo']))) : null,
     'ponto_url' => !empty($ponto['ponto_arquivo'])

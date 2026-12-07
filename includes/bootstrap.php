@@ -58,7 +58,7 @@ define('APP_NAME', $app_name);
  * Service Worker. SUBA JUNTO COM VERSAO_CACHE (sw.js) a cada deploy que
  * mudar CSS ou JS — sem isso o navegador continua servindo os arquivos
  * velhos do cache (foi o que quebrou a legenda do karaokê em 07/12/2026). */
-define('APP_VERSAO', '10');
+define('APP_VERSAO', '11');
 define('UPLOAD_MAX_MB', (int) $upload_max_mb);
 define('AUDIO_DIR', __DIR__ . '/../data/audio');
 define('PONTO_DIR', __DIR__ . '/../data/pontos');
@@ -258,6 +258,44 @@ function buscar_ponto(int $id): ?array
     $stmt->execute([$id]);
     $ponto = $stmt->fetch();
     return $ponto ?: null;
+}
+
+// --- Completude e visibilidade pública --------------------------------------
+// O parser do .ponto vive em ponto_parser.php; a completude (áudio + letra +
+// sincronismo) é calculada a partir dos arquivos que realmente existem no
+// disco, sem coluna extra no banco — o arquivo é a fonte da verdade.
+require_once __DIR__ . '/ponto_parser.php';
+
+/**
+ * Um ponto é visível para o público quando está completo (áudio + letra +
+ * sincronismo) E aprovado (contribuições de membros só aparecem depois que
+ * o admin aprova). Pontos 'ocultos' continuam escondidos de todo mundo,
+ * menos do admin. O admin vê todos os pontos, completos ou não, com o selo
+ * de incompleto na listagem — mas nunca para o público.
+ * A coluna contribuicao_status pode não existir antes da migration 003; o
+ * ?? 'aprovado' mantém os pontos antigos visíveis como antes.
+ */
+function ponto_visivel_para(array $ponto, ?array $user = null): bool
+{
+    if (is_admin_user($user)) {
+        return true;
+    }
+    if ((string) ($ponto['status'] ?? '') === 'oculto') {
+        return false;
+    }
+    if ((string) ($ponto['contribuicao_status'] ?? 'aprovado') !== 'aprovado') {
+        return false;
+    }
+    return ponto_completude($ponto)['completo'];
+}
+
+/** Filtra uma lista de pontos deixando só os visíveis para quem está vendo. */
+function pontos_visiveis(array $pontos, ?array $user = null): array
+{
+    return array_values(array_filter(
+        $pontos,
+        static fn ($p) => ponto_visivel_para($p, $user)
+    ));
 }
 
 // --- Biblioteca de imagens -------------------------------------------------

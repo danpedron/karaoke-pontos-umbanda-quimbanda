@@ -95,6 +95,86 @@ function ponto_parse_arquivo(string $caminho): ?array
 }
 
 /**
+ * Completude de um ponto: áudio + letra + sincronismo.
+ *
+ * Um ponto só está completo (pronto para o catálogo público) quando tem os 3:
+ *   - tem_audio: audio_arquivo preenchido E o arquivo existe em data/audio/
+ *   - tem_letra: ponto_arquivo preenchido E o arquivo existe com >= 1 linha
+ *     de texto (data/pontos/)
+ *   - tem_sincronismo: >= 1 linha da letra com tempo válido (o .ponto tem
+ *     sincronismo de verdade, não só texto solto)
+ *
+ * Devolve ['tem_audio'=>bool, 'tem_letra'=>bool, 'tem_sincronismo'=>bool,
+ * 'completo'=>bool, 'faltando'=>['audio'|'letra'|'sincronismo', ...]].
+ * O resultado é memorizado por ponto+mtime dos arquivos, porque a mesma
+ * página pode consultar a completude do mesmo ponto várias vezes.
+ */
+function ponto_completude(array $ponto): array
+{
+    static $memo = [];
+    $audio_arq = basename((string) ($ponto['audio_arquivo'] ?? ''));
+    $ponto_arq = basename((string) ($ponto['ponto_arquivo'] ?? ''));
+    $audio_caminho = $audio_arq !== '' ? AUDIO_DIR . '/' . $audio_arq : '';
+    $ponto_caminho = $ponto_arq !== '' ? PONTO_DIR . '/' . $ponto_arq : '';
+    $chave = (int) ($ponto['id'] ?? 0) . '|' . $audio_arq . '|'
+        . ($audio_caminho !== '' && is_file($audio_caminho) ? (string) filemtime($audio_caminho) : '-')
+        . '|' . $ponto_arq . '|'
+        . ($ponto_caminho !== '' && is_file($ponto_caminho) ? (string) filemtime($ponto_caminho) : '-');
+    if (isset($memo[$chave])) {
+        return $memo[$chave];
+    }
+
+    $tem_audio = $audio_caminho !== '' && is_file($audio_caminho)
+        && filesize($audio_caminho) > 0;
+    $tem_letra = false;
+    $tem_sincronismo = false;
+    if ($ponto_caminho !== '' && is_file($ponto_caminho)) {
+        $parse = ponto_parse_arquivo($ponto_caminho);
+        if ($parse !== null) {
+            foreach ($parse['linhas'] as $linha) {
+                if (trim((string) $linha['texto']) === '') {
+                    continue;
+                }
+                $tem_letra = true;
+                if ($linha['tempo'] !== null) {
+                    $tem_sincronismo = true;
+                }
+            }
+        }
+    }
+    $faltando = [];
+    if (!$tem_audio) {
+        $faltando[] = 'audio';
+    }
+    if (!$tem_letra) {
+        $faltando[] = 'letra';
+    }
+    if (!$tem_sincronismo) {
+        $faltando[] = 'sincronismo';
+    }
+    $resultado = [
+        'tem_audio'       => $tem_audio,
+        'tem_letra'       => $tem_letra,
+        'tem_sincronismo' => $tem_sincronismo,
+        'completo'        => $faltando === [],
+        'faltando'        => $faltando,
+    ];
+    $memo[$chave] = $resultado;
+    return $resultado;
+}
+
+/** Rótulos legíveis do que falta num ponto incompleto. Ex.: ['sem áudio']. */
+function ponto_completude_rotulos(array $completude): array
+{
+    $rotulos = ['audio' => 'sem áudio', 'letra' => 'sem letra', 'sincronismo' => 'sem sincronismo'];
+    $saida = [];
+    foreach ($completude['faltando'] as $falta) {
+        $saida[] = $rotulos[$falta] ?? (string) $falta;
+    }
+    return $saida;
+}
+
+/**
  * Gera o texto de um arquivo .ponto a partir dos metadados e das linhas.
  * As linhas saem na ordem dada, com tempo "[mm:ss.cc]" quando houver.
  */
