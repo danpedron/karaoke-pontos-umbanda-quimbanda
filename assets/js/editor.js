@@ -40,19 +40,45 @@
   var previaEl = $('#previa-ponto');
   var statusEl = $('#status-editor');
 
+  /* Duração do áudio carregado (NaN até o metadata carregar). Linhas com
+   * tempo maior que a duração nunca são cantadas — é o caso do Hino da
+   * Umbanda, cuja letra tinha mais texto que o áudio. */
+  function duracaoAudio() {
+    if (!audio || !isFinite(audio.duration) || audio.duration <= 0) return null;
+    return audio.duration;
+  }
+
+  function linhasAlemAudio() {
+    var dur = duracaoAudio();
+    if (dur === null) return [];
+    var idx = [];
+    linhas.forEach(function (linha, i) {
+      if (linha.tempo !== null && linha.tempo !== undefined && linha.tempo > dur) idx.push(i);
+    });
+    return idx;
+  }
+
   function render() {
     if (!linhas.length) {
       listaEl.innerHTML = '<p class="vazio">Nenhuma linha carregada. Envie o TXT da letra (passo 2) ou carregue a letra já salva.</p>';
       atualizarPrevia();
       return;
     }
+    var alem = linhasAlemAudio();
+    var dur = duracaoAudio();
     var html = '';
+    if (alem.length && dur !== null) {
+      html += '<p class="aviso editor-aviso-alem">⚠ ' + alem.length + ' linha(s) com tempo além da duração do áudio (' + fmtTempoCent(dur) + ') — esse texto não chega a ser cantado. Use <strong>Excluir</strong> na linha se for texto que sobra.</p>';
+    }
     linhas.forEach(function (linha, i) {
-      html += '<div class="editor-linha" data-indice="' + i + '">' +
+      var alemAudio = alem.indexOf(i) !== -1;
+      html += '<div class="editor-linha' + (alemAudio ? ' linha-alem-audio' : '') + '" data-indice="' + i + '">' +
         '<input type="text" class="tempo-input" data-indice="' + i + '" value="' + fmtTempoCent(linha.tempo) + '" placeholder="mm:ss.cc" aria-label="Tempo da linha ' + (i + 1) + '">' +
         '<span class="texto"></span>' +
+        (alemAudio ? '<span class="aviso-linha" title="Tempo além da duração do áudio">⚠ além do áudio</span>' : '') +
         '<button type="button" class="botao botao-secundario btn-marcar" data-indice="' + i + '">Marcar agora</button>' +
         '<button type="button" class="botao botao-secundario btn-ouvir" data-indice="' + i + '">Ouvir daqui</button>' +
+        '<button type="button" class="botao botao-perigo btn-excluir" data-indice="' + i + '" aria-label="Excluir linha ' + (i + 1) + '">✕ Excluir</button>' +
         '</div>';
     });
     listaEl.innerHTML = html;
@@ -165,6 +191,15 @@
     var btn = event.target.closest('button[data-indice]');
     if (!btn) return;
     var i = parseInt(btn.dataset.indice, 10);
+    if (btn.classList.contains('btn-excluir')) {
+      var textoLinha = linhas[i] ? linhas[i].texto : '';
+      var resumo = textoLinha.length > 60 ? textoLinha.slice(0, 60) + '…' : textoLinha;
+      if (!window.confirm('Excluir a linha ' + (i + 1) + '?\n"' + resumo + '"\nA linha sai da lista e não entra no arquivo .ponto ao salvar/exportar.')) return;
+      linhas.splice(i, 1);
+      render();
+      statusEl.textContent = 'Linha excluída. Restam ' + linhas.length + ' linha(s). Salve ou exporte para gravar a mudança.';
+      return;
+    }
     if (btn.classList.contains('btn-marcar')) {
       if (!audio || !audio.src) { statusEl.textContent = 'Envie o MP3 antes de marcar tempos.'; return; }
       linhas[i].tempo = audio.currentTime;
@@ -195,6 +230,11 @@
   /* ---------- Player: tempo atual + destaque ---------- */
   var tempoAtualEl = $('#tempo-atual');
   if (audio) {
+    // A duração só existe depois do metadata carregar — é aí que dá para
+    // destacar as linhas que passam do fim do áudio.
+    audio.addEventListener('loadedmetadata', function () {
+      if (linhas.length) render();
+    });
     audio.addEventListener('timeupdate', function () {
       if (tempoAtualEl) tempoAtualEl.textContent = fmtTempoCent(audio.currentTime);
       var ativo = -1;
@@ -241,7 +281,7 @@
         statusEl.textContent = 'Atenção: há tempos fora de ordem. Corrija antes de salvar (a exportação continua).';
       }
       if (temposDuplicados()) {
-        statusEl.textContent = 'Atenção: há linhas com o MESMO tempo. Corrija antes de salvar (a exportação continua) — linhas com tempo igual não aparecem direito na legenda.';
+        statusEl.textContent = 'Atenção: há linhas com o MESMO tempo. Corrija antes de salvar (a exportação continua) — linhas com tempo igual não aparecem direito na legenda. Se for texto que sobra, use Excluir na linha.';
       }
       var blob = new Blob([gerarConteudo()], { type: 'text/plain;charset=utf-8' });
       var a = document.createElement('a');
@@ -269,7 +309,7 @@
         return;
       }
       if (temposDuplicados()) {
-        statusEl.textContent = 'Há linhas com o MESMO tempo. Corrija antes de salvar — linhas com tempo igual não aparecem direito na legenda (ex.: várias linhas marcadas no fim do áudio).';
+        statusEl.textContent = 'Há linhas com o MESMO tempo. Corrija o tempo ou exclua as linhas que sobram (botão Excluir) antes de salvar — linhas com tempo igual não aparecem direito na legenda (ex.: várias linhas marcadas no fim do áudio).';
         return;
       }
       btnSalvar.disabled = true;

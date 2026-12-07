@@ -542,12 +542,21 @@ input[type="range"] { accent-color: var(--dourado); }
 .editor-linhas { display: grid; gap: 0.5em; }
 .editor-linha {
   display: grid;
-  grid-template-columns: 110px 1fr auto auto;
+  grid-template-columns: 110px 1fr auto auto auto auto;
   gap: 0.6em; align-items: center;
   background: var(--fundo-2); border: 1px solid var(--borda);
   border-radius: 8px; padding: 0.5em 0.7em;
 }
 .editor-linha.linha-ativa { border-color: var(--dourado); }
+/* Linha com tempo além da duração do áudio: texto que sobra e nunca é
+ * cantado — destacada para o admin excluir se for o caso. */
+.editor-linha.linha-alem-audio { border-color: var(--vermelho); background: #2a1410; }
+.editor-linha.linha-alem-audio .texto { color: var(--texto-fraco); }
+.aviso-linha { color: var(--vermelho); font-size: 0.85rem; white-space: nowrap; }
+.editor-aviso-alem {
+  background: #2a1410; border: 1px solid var(--vermelho);
+  border-radius: 8px; padding: 0.7em 1em; margin: 0;
+}
 .editor-linha input[type="text"] { font-variant-numeric: tabular-nums; padding: 0.4em 0.5em; }
 .editor-linha .texto { overflow-wrap: anywhere; }
 .editor-acoes { display: flex; gap: 0.7em; align-items: center; flex-wrap: wrap; }
@@ -571,6 +580,8 @@ input[type="range"] { accent-color: var(--dourado); }
 @media (max-width: 760px) {
   .app-shell { grid-template-columns: 1fr; }
   .sidebar { display: none; }
+  .editor-linha { grid-template-columns: 90px 1fr; }
+  .editor-linha .texto { grid-column: 1 / -1; }
   .app-main { padding-bottom: 170px; }
   body.sem-player .app-main { padding-bottom: 76px; /* só a navegação inferior */ }
   .conteudo { padding: 1em 1em 2em; }

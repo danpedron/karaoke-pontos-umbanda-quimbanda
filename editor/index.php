@@ -100,7 +100,7 @@ pagina_topo('Editor de sincronismo', $user);
         <p class="aviso">Envie o MP3 para ouvir e marcar os tempos.</p>
         <audio id="editor-audio" controls preload="metadata" hidden></audio>
       <?php endif; ?>
-      <p>Clique em <strong>Marcar</strong> na linha enquanto o áudio toca: o tempo atual vira o tempo da linha. Corrija na caixinha quando precisar. <strong>Ouvir</strong> toca a partir daquela linha.</p>
+      <p>Clique em <strong>Marcar</strong> na linha enquanto o áudio toca: o tempo atual vira o tempo da linha. Corrija na caixinha quando precisar. <strong>Ouvir</strong> toca a partir daquela linha. <strong>Excluir</strong> remove a linha da letra (com confirmação) — use quando sobrar texto que o áudio não canta. Linhas com tempo além da duração do áudio aparecem destacadas em vermelho.</p>
     </div>
 
     <div id="editor-linhas" class="editor-linhas" aria-live="polite">

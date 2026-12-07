@@ -40,6 +40,23 @@ Detalhes:
   tempo fora de ordem e não deixa salvar assim.
 - A linha que está tocando fica destacada enquanto o áudio roda.
 
+### Excluir linhas que sobram
+
+Se a letra tiver mais texto que o áudio (foi o caso do Hino da Umbanda,
+que tinha 20 linhas a mais marcadas no fim do áudio), exclua o que sobra:
+
+- Cada linha tem o botão **✕ Excluir**, que pede confirmação antes de
+  remover. Dá para excluir uma ou várias linhas, inclusive as do fim.
+- Linhas com tempo **além da duração do áudio** aparecem destacadas em
+  vermelho, com o aviso "⚠ além do áudio" e um aviso no topo da lista —
+  esse texto nunca chega a ser cantado, então normalmente é o que deve
+  sair. O destaque só aparece depois que o áudio carrega (o navegador
+  precisa ler a duração do MP3).
+- A exclusão só vale depois de **Salvar no ponto** ou **Exportar .ponto**:
+  até lá, dá para recarregar a letra salva e recomeçar.
+- Excluir também resolve o bloqueio de tempos duplicados: em vez de
+  corrigir um a um os tempos iguais, exclua as linhas que sobram e salve.
+
 ### 5. Exportar ou salvar
 - **Exportar .ponto:** baixa o arquivo `ponto-{id}.ponto` no seu
   computador (para revisar ou guardar como backup).
