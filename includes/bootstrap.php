@@ -1,0 +1,253 @@
+<?php
+/**
+ * includes/bootstrap.php — inicialização comum a todas as páginas e APIs.
+ *
+ * Carrega config.php, define BASE_PATH, abre a sessão com cookie seguro,
+ * cria a conexão PDO e oferece helpers (URL, escape, CSRF, login).
+ *
+ * Uso: `require_once __DIR__ . '/includes/bootstrap.php';` como primeira
+ * linha de qualquer página (antes de qualquer saída).
+ */
+
+declare(strict_types=1);
+
+// --- Configuração ---------------------------------------------------------
+// config.php é criado no deploy a partir de config.example.php (ver
+// docs/INSTALACAO.md). Sem ele, nada funciona — e a mensagem diz o porquê.
+$config_file = __DIR__ . '/../config.php';
+if (!file_exists($config_file)) {
+    http_response_code(500);
+    die('Karaokê de Pontos não configurado: copie config.example.php para '
+        . 'config.php e ajuste o acesso ao banco de dados.');
+}
+require $config_file;
+
+// Variáveis vindas do config.php (com padrões seguros se alguma faltar).
+$db_host       = $db_host       ?? 'localhost';
+$db_name       = $db_name       ?? 'karaoke';
+$db_user       = $db_user       ?? 'karaoke';
+$db_pass       = $db_pass       ?? '';
+$app_base      = $app_base      ?? null;   // null = detecção automática
+$app_name      = $app_name      ?? 'Karaokê de Pontos';
+$upload_max_mb = $upload_max_mb ?? 20;
+
+// --- Caminho base (BASE_PATH) ---------------------------------------------
+// O app vive sob um subcaminho (/karaoke/ no servidor) ou na raiz (dev
+// local). A detecção procura o segmento "karaoke" no SCRIPT_NAME; se não
+// houver, assume raiz. A variável $app_base do config tem prioridade.
+function karaoke_detect_base_path(?string $app_base): string
+{
+    if (is_string($app_base) && $app_base !== '') {
+        return '/' . trim($app_base, '/');
+    }
+    if ($app_base === '') {
+        return '';
+    }
+    $script = $_SERVER['SCRIPT_NAME'] ?? '';
+    $parts = array_values(array_filter(explode('/', $script)));
+    $idx = array_search('karaoke', $parts, true);
+    if ($idx !== false) {
+        return '/' . implode('/', array_slice($parts, 0, $idx + 1));
+    }
+    return '';
+}
+
+define('BASE_PATH', karaoke_detect_base_path($app_base));
+define('APP_NAME', $app_name);
+define('UPLOAD_MAX_MB', (int) $upload_max_mb);
+define('AUDIO_DIR', __DIR__ . '/../data/audio');
+define('PONTO_DIR', __DIR__ . '/../data/pontos');
+
+/** Monta uma URL interna respeitando o BASE_PATH. Ex.: u('ponto.php?id=3'). */
+function u(string $path): string
+{
+    return BASE_PATH . '/' . ltrim($path, '/');
+}
+
+/** Escape HTML na saída — usar sempre que imprimir dado do banco/usuário. */
+function e(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+// --- Sessão ----------------------------------------------------------------
+$is_https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path'     => BASE_PATH === '' ? '/' : BASE_PATH . '/',
+    'domain'   => '',
+    'secure'   => $is_https,
+    'httponly' => true,
+    'samesite' => 'Lax',
+]);
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// --- Banco de dados (PDO, prepared statements) ------------------------------
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo !== null) {
+        return $pdo;
+    }
+    global $db_host, $db_name, $db_user, $db_pass;
+    $dsn = "mysql:host={$db_host};dbname={$db_name};charset=utf8mb4";
+    $pdo = new PDO($dsn, $db_user, $db_pass, [
+        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES   => false,
+    ]);
+    return $pdo;
+}
+
+// --- CSRF -------------------------------------------------------------------
+function csrf_token(): string
+{
+    if (empty($_SESSION['csrf_token'])) {
+        $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['csrf_token'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="csrf_token" value="' . e(csrf_token()) . '">';
+}
+
+function csrf_check(?string $token): bool
+{
+    return is_string($token) && $token !== ''
+        && hash_equals($_SESSION['csrf_token'] ?? '', $token);
+}
+
+/** Lê o token CSRF de POST de formulário, corpo JSON ou cabeçalho. */
+function csrf_from_request(): ?string
+{
+    if (!empty($_POST['csrf_token'])) {
+        return (string) $_POST['csrf_token'];
+    }
+    $header = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if ($header !== '') {
+        return $header;
+    }
+    return null;
+}
+
+// --- Autenticação -----------------------------------------------------------
+function current_user(): ?array
+{
+    if (empty($_SESSION['user_id'])) {
+        return null;
+    }
+    $stmt = db()->prepare('SELECT id, nome, email, is_admin FROM users WHERE id = ?');
+    $stmt->execute([(int) $_SESSION['user_id']]);
+    $user = $stmt->fetch();
+    return $user ?: null;
+}
+
+function is_logged_in(): bool
+{
+    return current_user() !== null;
+}
+
+function is_admin_user(?array $user = null): bool
+{
+    $user ??= current_user();
+    return $user !== null && (int) $user['is_admin'] === 1;
+}
+
+/** Para páginas: exige login, senão manda para auth.php. */
+function require_login(): array
+{
+    $user = current_user();
+    if ($user === null) {
+        header('Location: ' . u('auth.php?a=login'));
+        exit;
+    }
+    return $user;
+}
+
+/** Para páginas: exige login + flag is_admin. */
+function require_admin(): array
+{
+    $user = require_login();
+    if (!is_admin_user($user)) {
+        http_response_code(403);
+        die('Acesso restrito ao administrador do acervo.');
+    }
+    return $user;
+}
+
+/** Para APIs JSON: exige login e devolve erro JSON em vez de redirecionar. */
+function api_require_login(): array
+{
+    $user = current_user();
+    if ($user === null) {
+        json_response(['erro' => 'Login necessário.'], 401);
+    }
+    return $user;
+}
+
+function api_require_admin(): array
+{
+    $user = api_require_login();
+    if (!is_admin_user($user)) {
+        json_response(['erro' => 'Acesso restrito ao administrador do acervo.'], 403);
+    }
+    return $user;
+}
+
+// --- Resposta JSON ------------------------------------------------------------
+function json_response(array $data, int $code = 200): void
+{
+    http_response_code($code);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    exit;
+}
+
+/** Lê corpo JSON da requisição (para as APIs que recebem JSON). */
+function json_body(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw === '' || $raw === false) {
+        return [];
+    }
+    $data = json_decode($raw, true);
+    return is_array($data) ? $data : [];
+}
+
+// --- Domínio: entidades e slugs ----------------------------------------------
+/** Entidades do acervo, na ordem de exibição do catálogo. */
+function entidades(): array
+{
+    return ['Geral', 'Oxalá', 'Oxum', 'Iansã', 'Ogum', 'Preto-Velho', 'Caboclo', 'Iemanjá'];
+}
+
+/** Slug de arquivo/imagem de uma entidade. Ex.: 'Iemanjá' -> 'iemanja'. */
+function entidade_slug(string $entidade): string
+{
+    $map = [
+        'Geral' => 'geral', 'Oxalá' => 'oxala', 'Oxum' => 'oxum',
+        'Iansã' => 'iansa', 'Ogum' => 'ogum', 'Preto-Velho' => 'preto-velho',
+        'Caboclo' => 'caboclo', 'Iemanjá' => 'iemanja',
+    ];
+    if (isset($map[$entidade])) {
+        return $map[$entidade];
+    }
+    $slug = mb_strtolower($entidade, 'UTF-8');
+    $slug = str_replace(['ã', 'á', 'à', 'â', 'é', 'ê', 'í', 'ó', 'ô', 'õ', 'ú', 'ç'],
+        ['a', 'a', 'a', 'a', 'e', 'e', 'i', 'o', 'o', 'o', 'u', 'c'], $slug);
+    return preg_replace('/[^a-z0-9]+/', '-', $slug) ?? 'geral';
+}
+
+/** Busca um ponto por id. Devolve null se não existir. */
+function buscar_ponto(int $id): ?array
+{
+    $stmt = db()->prepare('SELECT * FROM pontos WHERE id = ?');
+    $stmt->execute([$id]);
+    $ponto = $stmt->fetch();
+    return $ponto ?: null;
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Arte abstrata da linha de Oxum">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6b4d08"/>
+      <stop offset="1" stop-color="#241a05"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="180" fill="#f2c14e" opacity="0.08"/>
+  <circle cx="700" cy="420" r="200" fill="#ffe9a8" opacity="0.08"/>
+  <circle cx="120" cy="90" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="310" cy="90" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="500" cy="90" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="690" cy="90" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="120" cy="220" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="310" cy="220" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="500" cy="220" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="690" cy="220" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="120" cy="350" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="310" cy="350" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="500" cy="350" r="16" fill="#f2c14e" opacity="0.25"/><circle cx="690" cy="350" r="16" fill="#f2c14e" opacity="0.25"/>
+  <path d="M 300 80 Q 400 150 500 330" fill="none" stroke="#f2c14e" stroke-width="12" stroke-linecap="round" opacity="0.9"/><path d="M 350 80 Q 400 180 450 330" fill="none" stroke="#ffe9a8" stroke-width="12" stroke-linecap="round" opacity="0.78"/><path d="M 400 80 Q 400 210 400 330" fill="none" stroke="#f2c14e" stroke-width="12" stroke-linecap="round" opacity="0.66"/><path d="M 450 80 Q 400 240 350 330" fill="none" stroke="#ffe9a8" stroke-width="12" stroke-linecap="round" opacity="0.54"/><path d="M 500 80 Q 400 270 300 330" fill="none" stroke="#f2c14e" stroke-width="12" stroke-linecap="round" opacity="0.42000000000000004"/><circle cx="400" cy="330" r="26" fill="#ffe9a8"/><circle cx="330" cy="350" r="14" fill="#f2c14e"/><circle cx="470" cy="350" r="14" fill="#f2c14e"/>
+  
+</svg>

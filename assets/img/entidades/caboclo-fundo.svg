@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Arte abstrata da linha de Caboclo">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d4d24"/>
+      <stop offset="1" stop-color="#0a1f0e"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="180" fill="#7ec850" opacity="0.08"/>
+  <circle cx="700" cy="420" r="200" fill="#d8f5c0" opacity="0.08"/>
+  <circle cx="120" cy="90" r="16" fill="#7ec850" opacity="0.25"/><circle cx="310" cy="90" r="16" fill="#7ec850" opacity="0.25"/><circle cx="500" cy="90" r="16" fill="#7ec850" opacity="0.25"/><circle cx="690" cy="90" r="16" fill="#7ec850" opacity="0.25"/><circle cx="120" cy="220" r="16" fill="#7ec850" opacity="0.25"/><circle cx="310" cy="220" r="16" fill="#7ec850" opacity="0.25"/><circle cx="500" cy="220" r="16" fill="#7ec850" opacity="0.25"/><circle cx="690" cy="220" r="16" fill="#7ec850" opacity="0.25"/><circle cx="120" cy="350" r="16" fill="#7ec850" opacity="0.25"/><circle cx="310" cy="350" r="16" fill="#7ec850" opacity="0.25"/><circle cx="500" cy="350" r="16" fill="#7ec850" opacity="0.25"/><circle cx="690" cy="350" r="16" fill="#7ec850" opacity="0.25"/>
+  <polygon points="300,330 340,150 380,330" fill="#7ec850" opacity="0.9"/><polygon points="340,318 380,172 420,318" fill="#d8f5c0" opacity="0.78"/><polygon points="380,306 420,194 460,306" fill="#7ec850" opacity="0.66"/><polygon points="420,294 460,216 500,294" fill="#d8f5c0" opacity="0.54"/><polygon points="460,282 500,238 540,282" fill="#7ec850" opacity="0.42000000000000004"/><circle cx="400" cy="330" r="24" fill="#d8f5c0"/>
+  
+</svg>

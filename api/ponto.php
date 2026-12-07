@@ -1,0 +1,56 @@
+<?php
+/**
+ * api/ponto.php — GET ?id=: detalhes de um ponto (JSON), com a letra
+ * já parseada do arquivo .ponto (linhas com tempo em segundos).
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../includes/bootstrap.php';
+require_once __DIR__ . '/../includes/ponto_parser.php';
+
+$user = current_user();
+$id = (int) ($_GET['id'] ?? 0);
+$ponto = $id > 0 ? buscar_ponto($id) : null;
+
+if ($ponto === null || ((string) $ponto['status'] === 'oculto' && !is_admin_user($user))) {
+    json_response(['erro' => 'Ponto não encontrado.'], 404);
+}
+
+$linhas = [];
+if (!empty($ponto['ponto_arquivo'])) {
+    $parse = ponto_parse_arquivo(PONTO_DIR . '/' . basename((string) $ponto['ponto_arquivo']));
+    $linhas = $parse !== null ? $parse['linhas'] : [];
+}
+
+$tem_audio = !empty($ponto['audio_arquivo'])
+    && is_file(AUDIO_DIR . '/' . basename((string) $ponto['audio_arquivo']));
+
+$favorito = false;
+if ($user !== null) {
+    $stmt = db()->prepare('SELECT 1 FROM favoritos WHERE user_id = ? AND ponto_id = ?');
+    $stmt->execute([(int) $user['id'], $id]);
+    $favorito = (bool) $stmt->fetch();
+}
+
+$slug = entidade_slug((string) $ponto['entidade']);
+
+json_response([
+    'id'        => (int) $ponto['id'],
+    'titulo'    => $ponto['titulo'],
+    'entidade'  => $ponto['entidade'],
+    'linha'     => $ponto['linha'],
+    'status'    => $ponto['status'],
+    'tem_audio' => $tem_audio,
+    'tem_letra' => $linhas !== [],
+    'audio_url' => $tem_audio
+        ? u('data/audio/' . rawurlencode(basename((string) $ponto['audio_arquivo']))) : null,
+    'ponto_url' => !empty($ponto['ponto_arquivo'])
+        ? u('data/pontos/' . rawurlencode(basename((string) $ponto['ponto_arquivo']))) : null,
+    'imagens'   => [
+        u('assets/img/entidades/' . $slug . '.svg'),
+        u('assets/img/entidades/' . $slug . '-fundo.svg'),
+    ],
+    'favorito'  => $favorito,
+    'linhas'    => $linhas,
+]);

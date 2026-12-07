@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Arte abstrata da linha de Preto-Velho">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d3a36"/>
+      <stop offset="1" stop-color="#141210"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="180" fill="#e8e0d0" opacity="0.08"/>
+  <circle cx="700" cy="420" r="200" fill="#b8a888" opacity="0.08"/>
+  <circle cx="120" cy="90" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="310" cy="90" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="500" cy="90" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="690" cy="90" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="120" cy="220" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="310" cy="220" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="500" cy="220" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="690" cy="220" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="120" cy="350" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="310" cy="350" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="500" cy="350" r="16" fill="#e8e0d0" opacity="0.25"/><circle cx="690" cy="350" r="16" fill="#e8e0d0" opacity="0.25"/>
+  <circle cx="400" cy="220" r="150" fill="none" stroke="#e8e0d0" stroke-width="8" opacity="0.9"/><circle cx="400" cy="220" r="124" fill="none" stroke="#b8a888" stroke-width="8" opacity="0.76"/><circle cx="400" cy="220" r="98" fill="none" stroke="#e8e0d0" stroke-width="8" opacity="0.62"/><circle cx="400" cy="220" r="72" fill="none" stroke="#b8a888" stroke-width="8" opacity="0.48"/><circle cx="400" cy="220" r="46" fill="none" stroke="#e8e0d0" stroke-width="8" opacity="0.33999999999999997"/><circle cx="400" cy="220" r="26" fill="#e8e0d0"/><path d="M 250 120 Q 400 60 550 120" fill="none" stroke="#b8a888" stroke-width="10" stroke-linecap="round"/>
+  
+</svg>

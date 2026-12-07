@@ -1,0 +1,10 @@
+# EXEMPLO DE FORMATO — não é um ponto real.
+# Este arquivo existe só para documentar o formato .ponto.
+# Não o associe a nenhum ponto do acervo.
+#titulo: Título de Exemplo
+#entidade: Oxum
+#linha: Umbanda
+#audio: exemplo.mp3
+[00:02.50] Primeira linha de exemplo do ponto
+[00:06.00] Segunda linha de exemplo do ponto
+[00:09.75] Terceira linha de exemplo do ponto

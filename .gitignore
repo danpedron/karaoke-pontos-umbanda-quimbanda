@@ -1,0 +1,14 @@
+# Credenciais e ambiente local (nunca versionar)
+config.php
+
+# Uploads de áudio e arquivos de pontos enviados pelo admin
+data/audio/*
+data/pontos/*
+!data/audio/.gitkeep
+!data/pontos/.gitkeep
+!data/pontos/FORMATO-EXEMPLO.ponto
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,125 @@
+# Karaokê de Pontos de Umbanda e Quimbanda
+
+Aplicativo web progressivo (PWA) para aprender e praticar pontos de Umbanda e
+Quimbanda cantando junto com o atabaque — com letra sincronizada, imagens da
+entidade, avaliação pelo microfone e uso offline.
+
+> O produto é uma ferramenta de prática e imersão, não apenas uma biblioteca
+> de letras ou um player de áudio. Você escolhe o ponto, canta acompanhando a
+> letra sincronizada e o toque de atabaque, e recebe uma nota ao final.
+
+## O que o app faz
+
+- **Acervo navegável** — filtre por entidade ou linha (Oxalá, Oxum, Iansã,
+  Ogum, Preto-Velho, Caboclo, Iemanjá, Geral) ou busque pelo título do ponto.
+- **Tela de karaokê imersiva** — imagens da entidade, letra rolando em
+  sincronia com o áudio e atabaque em destaque para cantar por cima.
+- **Microfone e nota** — cante junto e receba uma nota por afinação e ritmo,
+  guardada no seu histórico para acompanhar a evolução.
+- **Offline de verdade** — baixe os pontos desejados e pratique sem conexão:
+  áudio, letra e imagens ficam no aparelho.
+- **Login e cadastro** — visitantes exploram o acervo; o uso completo
+  (microfone, notas, favoritos e downloads) exige conta.
+- **Editor de sincronismo** — ferramenta própria para marcar o tempo de cada
+  linha da letra sobre o áudio e exportar o arquivo do ponto.
+
+## Acervo inicial
+
+| # | Ponto | Entidade / linha |
+|---|-------|------------------|
+| 1 | Hino da Umbanda | Geral |
+| 2 | Oxalá Meu Pai | Oxalá |
+| 3 | Mamãe Oxum na Cachoeira | Oxum |
+| 4 | Eparrei Iansã | Iansã |
+| 5 | Ogum Jurou Bandeira | Ogum |
+| 6 | Pisa na Linha de Umbanda | Geral |
+| 7 | Lá Vem Vovó | Preto-Velho |
+| 8 | Cobra Coral | Caboclo |
+| 9 | Pena Dourada | Caboclo |
+| 10 | Caboclo 7 Flechas | Caboclo |
+| 11 | Rainha do Mar | Iemanjá |
+
+Pontos de Exu e Pomba-Gira entram na próxima leva de expansão do acervo.
+
+## Stack
+
+- **PHP 8.4** (sem framework) + **MariaDB** + **Nginx**
+- **JavaScript vanilla** no navegador (Web Audio API para o microfone e a
+  avaliação; Service Worker para o PWA offline)
+- Sem dependências externas em tempo de execução — o app funciona offline
+  depois de instalado
+
+## Como rodar localmente
+
+```bash
+# 1. Suba o PHP embutido a partir da raiz do projeto
+php -S localhost:8000
+
+# 2. Crie o banco e o usuário (MariaDB/MySQL)
+mysql -u root -p < database/schema.sql
+mysql -u root -p < database/seed.sql
+
+# 3. Configure a aplicação
+cp config.example.php config.php
+# edite config.php com as credenciais do banco
+
+# 4. Abra http://localhost:8000
+```
+
+Para criar a primeira conta de administrador, abra `/admin/setup.php` uma
+única vez (a página se bloqueia depois que já existe um admin).
+
+Em produção o app foi pensado para rodar sob um subcaminho (ex.:
+`https://servidor/karaoke/`). Ajuste `APP_BASE` no `config.php`. Veja
+[`docs/INSTALACAO.md`](docs/INSTALACAO.md).
+
+## Estrutura do projeto
+
+```
+index.php            Catálogo com busca e filtros
+ponto.php            Tela de karaokê
+auth.php             Cadastro, login e logout
+admin/               Gestão do acervo (upload de áudio e letra)
+editor/              Editor de sincronismo de letra e áudio
+api/                 Endpoints JSON (pontos, favoritos, notas, auth)
+assets/              CSS, JS, ícones e imagens das entidades
+database/            schema.sql e seed.sql (11 pontos iniciais)
+data/                Arquivos .ponto e áudios enviados (não versionado)
+docs/                Formato do ponto, editor e instalação
+```
+
+## Formato do ponto
+
+Cada ponto é um arquivo `.ponto` que consolida metadados e letra com tempos,
+referenciando o áudio correspondente:
+
+```
+#titulo: Ogum Jurou Bandeira
+#entidade: Ogum
+#linha: Ogum
+#audio: ogum-jurou-bandeira.mp3
+
+[00:02.50] Primeira linha do ponto
+[00:06.00] Linha seguinte do ponto
+```
+
+O sincronismo é por linha, não por palavra. Detalhes em
+[`docs/FORMATO-PONTO.md`](docs/FORMATO-PONTO.md) e o fluxo de produção de um
+ponto em [`docs/EDITOR.md`](docs/EDITOR.md).
+
+## Como contribuir
+
+Contribuições são bem-vindas! Algumas formas de ajudar:
+
+- Novos pontos (letra sincronizada no formato `.ponto` + áudio)
+- Imagens das entidades/linhas com uso permitido e tratamento respeitoso
+- Melhorias na avaliação de afinação e ritmo
+- Traduções, acessibilidade e testes em diferentes aparelhos
+
+Abra uma issue para conversar sobre a ideia antes de enviar um pull request
+grande. Por favor, mantenha o tom respeitoso com as tradições de Umbanda e
+Quimbanda em todo o conteúdo do projeto.
+
+## Licença
+
+Distribuído sob a licença MIT — veja [`LICENSE`](LICENSE).

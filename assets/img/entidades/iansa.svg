@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500" role="img" aria-label="Arte abstrata da linha de Iansã">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#7a1d12"/>
+      <stop offset="1" stop-color="#2a0a06"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="180" fill="#e84c3d" opacity="0.08"/>
+  <circle cx="700" cy="420" r="200" fill="#f5b8a6" opacity="0.08"/>
+  
+  <path d="M 400 360 Q 260 300 180 120" fill="none" stroke="#e84c3d" stroke-width="14" stroke-linecap="round" opacity="0.95"/><path d="M 400 360 Q 330 260 310 138" fill="none" stroke="#f5b8a6" stroke-width="14" stroke-linecap="round" opacity="0.8099999999999999"/><path d="M 400 360 Q 400 220 440 156" fill="none" stroke="#e84c3d" stroke-width="14" stroke-linecap="round" opacity="0.6699999999999999"/><path d="M 400 360 Q 470 180 570 174" fill="none" stroke="#f5b8a6" stroke-width="14" stroke-linecap="round" opacity="0.5299999999999999"/><path d="M 400 360 Q 540 140 700 192" fill="none" stroke="#e84c3d" stroke-width="14" stroke-linecap="round" opacity="0.3899999999999999"/><circle cx="400" cy="360" r="30" fill="#e84c3d"/>
+  <rect x="0" y="400" width="800" height="100" fill="#000000" fill-opacity="0.45"/><text x="400" y="452" text-anchor="middle" font-family="Georgia, serif" font-size="46" fill="#ffe9e2">Iansã</text><text x="400" y="482" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#ffe9e2" opacity="0.75">Ponto de Umbanda</text>
+</svg>
