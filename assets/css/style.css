@@ -77,9 +77,15 @@ body.sem-player .app-main { padding-bottom: 1.5em; }
   display: flex;
   flex-direction: column;
   gap: 1em;
-  padding: 1.2em 0.9em;
+  padding: 1.2em 0.9em 120px;
   overflow-y: auto;
 }
+/* O bloco do usuário (com o "Sair") fica no rodapé da sidebar por
+ * margin-top: auto — sem esse padding inferior ele terminava sob o player
+ * fixo (que cobre toda a largura embaixo, z-index 50) e o clique no "Sair"
+ * era interceptado pelo player. O padding reserva o espaço do player
+ * (altura ~75px + folga), então o "Sair" sempre fica acima dele e clicável.
+ * O .app-main já reserva o mesmo espaço (padding-bottom: 110px). */
 .marca {
   display: flex; align-items: center; gap: 0.6em;
   color: var(--texto); text-decoration: none;
@@ -607,7 +613,7 @@ input[type="range"] { accent-color: var(--dourado); }
   body.sem-player .app-main { padding-bottom: 76px; /* só a navegação inferior */ }
   .conteudo { padding: 1em 1em 2em; }
   .player-bar {
-    bottom: 56px;
+    bottom: calc(56px + env(safe-area-inset-bottom));
     grid-template-columns: 1fr auto;
     grid-template-areas: "capa direita" "centro centro";
     gap: 0.4em 0.8em;
@@ -619,7 +625,9 @@ input[type="range"] { accent-color: var(--dourado); }
   .pb-direita input[type="range"] { display: none; }
   .nav-mobile {
     display: flex;
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 51;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    /* Acima do player fixo (z-index 50): o "Sair" do celular nunca fica
+     * atrás do player e o clique sempre chega ao link. */
     background: #000;
     border-top: 1px solid var(--borda);
     justify-content: space-around;
