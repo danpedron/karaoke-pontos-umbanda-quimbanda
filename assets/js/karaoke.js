@@ -57,20 +57,31 @@
   var legendaAnteriorEl = $('#legenda-anterior');
   var legendaAtualEl = $('#legenda-atual');
   var legendaProximaEl = $('#legenda-proxima');
-  /* Rolagem suave: a cada troca de linha o bloco da legenda desliza para
-   * cima com fade (CSS .legenda-rolando). Sem movimento reduzido no
+  /* Rolagem suave, sem piscar: a cada troca de linha o bloco da legenda
+   * desliza para cima só com transform (Web Animations API), na mesma
+   * tarefa em que o texto é trocado — o navegador nunca pinta o texto
+   * novo parado na posição final antes de a animação começar.
+   * A versão anterior era a causa da piscada: a animação CSS ia de
+   * opacity 0 → 1 (as 3 linhas sumiam e voltavam a cada troca) e o JS
+   * forçava um reflow síncrono para reiniciar a animação (um quadro do
+   * texto novo parado antes do salto). Sem opacidade e sem reflow, o
+   * texto nunca some da tela, só desliza. Sem movimento reduzido no
    * sistema e sem acumular animações em linhas curtas seguidas. */
   var movimentoReduzido = !!(window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var ultimaRolagem = 0;
   function rolarLegenda(animar) {
     if (!legendaEl || !animar || movimentoReduzido) return;
+    /* Navegador antigo sem Web Animations API: troca sem animar — e sem
+     * piscar, já que não há fade para opacity 0. */
+    if (typeof legendaEl.animate !== 'function') return;
     var agora = Date.now();
     if (agora - ultimaRolagem < 180) return;
     ultimaRolagem = agora;
-    legendaEl.classList.remove('legenda-rolando');
-    void legendaEl.offsetWidth; /* força reflow para reiniciar a animação */
-    legendaEl.classList.add('legenda-rolando');
+    legendaEl.animate(
+      [{ transform: 'translateY(0.45em)' }, { transform: 'translateY(0)' }],
+      { duration: 450, easing: 'ease-out' }
+    );
   }
   var linhas = (K.linhas || []).map(function (l) {
     return { tempo: (l.tempo === null || l.tempo === undefined) ? null : parseFloat(l.tempo), texto: String(l.texto || '') };
