@@ -646,3 +646,16 @@ input[type="range"] { accent-color: var(--dourado); }
   .rank-entidade { display: none; }
   .rank-capa img { width: 40px; height: 40px; }
 }
+
+/* --- Admin: estatísticas e gerência de usuários --- */
+.estat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.8em; margin: 1em 0; }
+.estat-card { background: var(--fundo-2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 0.9em 1em; display: flex; flex-direction: column; gap: 0.2em; }
+.estat-card strong { font-size: 1.6rem; font-weight: 800; color: var(--dourado); line-height: 1.1; }
+.estat-card span { color: var(--texto-fraco); font-size: 0.85rem; }
+.grafico { display: flex; align-items: flex-end; gap: 2px; height: 140px; margin: 1em 0 0.5em; overflow-x: auto; padding-bottom: 1.4em; position: relative; }
+.grafico-barra { flex: 1 0 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; min-width: 18px; }
+.grafico-valor { font-size: 0.7rem; color: var(--texto-fraco); line-height: 1; margin-bottom: 2px; }
+.grafico-coluna { display: block; width: 100%; max-width: 26px; background: var(--dourado); border-radius: 3px 3px 0 0; min-height: 0; }
+.grafico-dia { font-size: 0.65rem; color: var(--texto-fraco); margin-top: 2px; white-space: nowrap; }
+.paginacao { display: flex; gap: 1em; align-items: center; margin: 1em 0; }
+.texto-fraco { color: var(--texto-fraco); }

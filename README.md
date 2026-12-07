@@ -125,7 +125,10 @@ ponto.php            Tela de karaokê
 auth.php             Cadastro, login e logout
 admin/               Gestão do acervo: listagem, tela exclusiva de cadastro/edição
                      de cada ponto (admin/ponto-editar.php), pedidos de remoção
-                     (admin/remocoes.php) e biblioteca de imagens
+                     (admin/remocoes.php), biblioteca de imagens,
+                     gerência de usuários (admin/usuarios.php: promover,
+                     bloquear e excluir) e estatísticas de acesso e uso
+                     (admin/estatisticas.php: cadastros, plays e visitas)
 contribuir.php       Envio de ponto por membro logado (fica pendente p/ aprovar)
 editor/              Editor de sincronismo de letra e áudio
 api/                 Endpoints JSON (pontos, ranking, play, favoritos, notas, auth)

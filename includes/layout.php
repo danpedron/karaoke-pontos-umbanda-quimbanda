@@ -75,6 +75,8 @@ function pagina_topo(string $titulo, ?array $user = null, array $head_extra = []
     <?php if ($user !== null): ?>
       <?php if (is_admin_user($user)): ?>
         <a href="<?= e(u('admin/index.php')) ?>">Admin</a>
+        <a href="<?= e(u('admin/usuarios.php')) ?>">Usuários</a>
+        <a href="<?= e(u('admin/estatisticas.php')) ?>">Estatísticas</a>
         <a href="<?= e(u('admin/imagens.php')) ?>">Imagens</a>
         <a href="<?= e(u('admin/remocoes.php')) ?>">Remoções</a>
         <a href="<?= e(u('editor/index.php')) ?>">Editor</a>

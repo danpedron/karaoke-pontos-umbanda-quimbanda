@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
     email       VARCHAR(190) NOT NULL,
     senha_hash  VARCHAR(255) NOT NULL,
     is_admin    TINYINT(1)   NOT NULL DEFAULT 0,
+    bloqueado   TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '1 = conta bloqueada pelo admin (não consegue entrar)',
+    ultimo_login DATETIME    NULL COMMENT 'Último login com sucesso (NULL = nunca entrou)',
     criado_em   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_users_email (email)
@@ -106,4 +108,31 @@ CREATE TABLE IF NOT EXISTS remocao_pedidos (
     KEY idx_remocao_status (status, criado_em),
     CONSTRAINT fk_remocao_ponto FOREIGN KEY (ponto_id) REFERENCES pontos (id) ON DELETE CASCADE,
     CONSTRAINT fk_remocao_user  FOREIGN KEY (user_id)  REFERENCES users (id)  ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Estatísticas de acesso (migration 004): uma linha por carregamento de
+-- página (GET, fora de /api/), a partir da instalação — sem retroativos.
+CREATE TABLE IF NOT EXISTS acessos (
+    id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    user_id   INT UNSIGNED NULL COMMENT 'NULL = visitante sem login',
+    pagina    VARCHAR(190) NOT NULL COMMENT 'Caminho da página (ex.: /karaoke/ponto.php)',
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_acessos_data (criado_em),
+    KEY idx_acessos_pagina (pagina, criado_em),
+    CONSTRAINT fk_acessos_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Uma linha por execução contada em api/play.php, para "plays hoje / 7
+-- dias / 30 dias". O total histórico continua em pontos.plays.
+CREATE TABLE IF NOT EXISTS plays_log (
+    id        INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    ponto_id  INT UNSIGNED NOT NULL,
+    user_id   INT UNSIGNED NULL COMMENT 'NULL = visitante sem login',
+    criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_playslog_data (criado_em),
+    KEY idx_playslog_ponto (ponto_id, criado_em),
+    CONSTRAINT fk_playslog_ponto FOREIGN KEY (ponto_id) REFERENCES pontos (id) ON DELETE CASCADE,
+    CONSTRAINT fk_playslog_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

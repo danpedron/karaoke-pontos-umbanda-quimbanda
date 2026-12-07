@@ -115,20 +115,44 @@ try {
     $remocoes_pendentes = 0;
 }
 
+// Resumo para o topo: usuários, cadastros recentes, plays e pendências.
+// Tudo com dados reais; se uma tabela nova ainda não existir, mostra 0.
+$resumo = ['usuarios' => 0, 'novos_7d' => 0, 'plays' => 0, 'contribuicoes_pendentes' => count($pendentes)];
+try {
+    $resumo['usuarios'] = (int) (db()->query('SELECT COUNT(*) FROM users')->fetchColumn() ?? 0);
+    $resumo['novos_7d'] = (int) (db()->query(
+        "SELECT COUNT(*) FROM users WHERE criado_em >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"
+    )->fetchColumn() ?? 0);
+    $resumo['plays'] = (int) (db()->query('SELECT COALESCE(SUM(plays), 0) FROM pontos')->fetchColumn() ?? 0);
+} catch (PDOException $e) {
+    // Mantém os zeros — o resumo é secundário e não pode derrubar a lista.
+}
+
 pagina_topo('Admin — Acervo', $user);
 ?>
 
 <h1>Administração do acervo</h1>
 <p class="subtitulo">Listagem dos pontos. Para criar ou editar, use a tela exclusiva de cada ponto — lá ficam dados, áudio, letra, imagens e créditos. Pontos incompletos (sem áudio, sem letra ou sem sincronismo) ficam ocultos do catálogo público e aparecem aqui com o selo "Rascunho". As imagens do karaokê ficam na <a href="<?= e(u('admin/imagens.php')) ?>">Biblioteca de imagens</a>.</p>
+<section aria-label="Resumo">
+  <div class="estat-cards">
+    <div class="estat-card"><strong><?= $resumo['usuarios'] ?></strong><span>usuários cadastrados</span><a href="<?= e(u('admin/usuarios.php')) ?>">Gerenciar usuários →</a></div>
+    <div class="estat-card"><strong><?= $resumo['novos_7d'] ?></strong><span>novos nos últimos 7 dias</span><a href="<?= e(u('admin/estatisticas.php')) ?>">Ver estatísticas →</a></div>
+    <div class="estat-card"><strong><?= $resumo['plays'] ?></strong><span>execuções no total</span><a href="<?= e(u('admin/estatisticas.php')) ?>">Mais tocadas →</a></div>
+    <div class="estat-card"><strong><?= $resumo['contribuicoes_pendentes'] ?></strong><span>contribuições pendentes</span><a href="#contribuicoes-pendentes">Revisar abaixo ↓</a></div>
+    <div class="estat-card"><strong><?= $remocoes_pendentes ?></strong><span>pedidos de remoção pendentes</span><a href="<?= e(u('admin/remocoes.php')) ?>">Ver remoções →</a></div>
+  </div>
+</section>
 <p>
   <a class="botao" href="<?= e(u('admin/ponto-editar.php')) ?>">＋ Novo ponto</a>
+  <a class="botao botao-secundario" href="<?= e(u('admin/usuarios.php')) ?>">Usuários</a>
+  <a class="botao botao-secundario" href="<?= e(u('admin/estatisticas.php')) ?>">Estatísticas</a>
   <a class="botao botao-secundario" href="<?= e(u('admin/remocoes.php')) ?>">Pedidos de remoção<?= $remocoes_pendentes > 0 ? ' (' . $remocoes_pendentes . ' pendente(s))' : '' ?></a>
 </p>
 
 <?php foreach ($mensagens as $m): ?><p class="alerta-ok" role="status"><?= e($m) ?></p><?php endforeach; ?>
 <?php foreach ($erros as $erro): ?><p class="alerta-erro" role="alert"><?= e($erro) ?></p><?php endforeach; ?>
 
-<section aria-label="Contribuições pendentes">
+<section id="contribuicoes-pendentes" aria-label="Contribuições pendentes">
   <h2>Contribuições de membros — pendentes (<?= count($pendentes) ?>)</h2>
   <?php if ($pendentes === []): ?>
     <p class="vazio">Nenhuma contribuição aguardando aprovação. Membros logados podem enviar pontos em <a href="<?= e(u('contribuir.php')) ?>">Contribuir</a>.</p>

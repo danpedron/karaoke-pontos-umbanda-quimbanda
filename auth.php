@@ -74,12 +74,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $senha === '') {
                 $erros[] = 'Informe e-mail e senha.';
             } else {
-                $stmt = db()->prepare('SELECT id, senha_hash FROM users WHERE email = ?');
+                $stmt = db()->prepare('SELECT * FROM users WHERE email = ?');
                 $stmt->execute([$email]);
                 $user = $stmt->fetch();
                 if ($user === false || !password_verify($senha, (string) $user['senha_hash'])) {
                     $erros[] = 'E-mail ou senha incorretos.';
+                } elseif ((int) ($user['bloqueado'] ?? 0) === 1) {
+                    // A coluna pode não existir antes da migration 004.
+                    $erros[] = 'Esta conta está bloqueada. Fale com o administrador do karaokê.';
                 } else {
+                    try {
+                        $stmt = db()->prepare('UPDATE users SET ultimo_login = NOW() WHERE id = ?');
+                        $stmt->execute([(int) $user['id']]);
+                    } catch (PDOException $e) {
+                        // Coluna ainda não existe (migration 004 pendente) — o login segue.
+                    }
                     session_regenerate_id(true);
                     $_SESSION['user_id'] = (int) $user['id'];
                     header('Location: ' . u('index.php'));

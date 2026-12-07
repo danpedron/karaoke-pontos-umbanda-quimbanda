@@ -58,7 +58,7 @@ define('APP_NAME', $app_name);
  * Service Worker. SUBA JUNTO COM VERSAO_CACHE (sw.js) a cada deploy que
  * mudar CSS ou JS — sem isso o navegador continua servindo os arquivos
  * velhos do cache (foi o que quebrou a legenda do karaokê em 07/12/2026). */
-define('APP_VERSAO', '11');
+define('APP_VERSAO', '12');
 define('UPLOAD_MAX_MB', (int) $upload_max_mb);
 define('AUDIO_DIR', __DIR__ . '/../data/audio');
 define('PONTO_DIR', __DIR__ . '/../data/pontos');
@@ -91,6 +91,26 @@ session_set_cookie_params([
 ]);
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
+}
+
+// --- Registro de acessos (estatísticas do admin) --------------------------
+// Uma linha por carregamento de página (GET, fora de /api/). A tabela
+// `acessos` só existe a partir da migration 004 — sem ela, nada é
+// registrado e a página segue normal. Não há dados retroativos: as
+// estatísticas de visitas passam a valer a partir da instalação.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' && isset($_SERVER['SCRIPT_NAME'])) {
+    $script_caminho = (string) $_SERVER['SCRIPT_NAME'];
+    if (strpos($script_caminho, '/api/') === false) {
+        try {
+            $stmt_log = db()->prepare('INSERT INTO acessos (user_id, pagina) VALUES (?, ?)');
+            $stmt_log->execute([
+                !empty($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null,
+                mb_substr($script_caminho, 0, 190, 'UTF-8'),
+            ]);
+        } catch (Throwable $e) {
+            // Estatísticas são secundárias e nunca podem derrubar a página.
+        }
+    }
 }
 
 // --- Banco de dados (PDO, prepared statements) ------------------------------
@@ -149,10 +169,19 @@ function current_user(): ?array
     if (empty($_SESSION['user_id'])) {
         return null;
     }
-    $stmt = db()->prepare('SELECT id, nome, email, is_admin FROM users WHERE id = ?');
+    $stmt = db()->prepare('SELECT * FROM users WHERE id = ?');
     $stmt->execute([(int) $_SESSION['user_id']]);
     $user = $stmt->fetch();
-    return $user ?: null;
+    if ($user === false) {
+        return null;
+    }
+    // Conta bloqueada pelo admin: a sessão deixa de valer na hora, mesmo
+    // que o usuário já estivesse logado. As colunas podem não existir antes
+    // da migration 004 — nesse caso, ?? 0 mantém o comportamento antigo.
+    if ((int) ($user['bloqueado'] ?? 0) === 1) {
+        return null;
+    }
+    return $user;
 }
 
 function is_logged_in(): bool

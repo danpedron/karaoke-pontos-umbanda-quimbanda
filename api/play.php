@@ -48,6 +48,16 @@ if (!$tem_audio) {
 $stmt = db()->prepare('UPDATE pontos SET plays = plays + 1 WHERE id = ?');
 $stmt->execute([$id]);
 
+// Histórico da execução, para "plays hoje / 7 dias / 30 dias" nas
+// estatísticas. A tabela só existe a partir da migration 004 — sem ela, o
+// contador total (pontos.plays) segue valendo e nada quebra.
+try {
+    $stmt = db()->prepare('INSERT INTO plays_log (ponto_id, user_id) VALUES (?, ?)');
+    $stmt->execute([$id, !empty($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null]);
+} catch (Throwable $e) {
+    // Log de estatísticas é secundário e nunca pode derrubar a contagem.
+}
+
 $stmt = db()->prepare('SELECT plays FROM pontos WHERE id = ?');
 $stmt->execute([$id]);
 $plays = (int) ($stmt->fetchColumn() ?? 0);
