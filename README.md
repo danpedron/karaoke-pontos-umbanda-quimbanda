@@ -10,8 +10,17 @@ entidade, avaliação pelo microfone e uso offline.
 
 ## O que o app faz
 
-- **Acervo navegável** — filtre por entidade ou linha (Oxalá, Oxum, Iansã,
-  Ogum, Preto-Velho, Caboclo, Iemanjá, Geral) ou busque pelo título do ponto.
+- **Acervo navegável** — menu lateral com Início, Buscar e Biblioteca,
+  fileiras por entidade e cards dos pontos, no visual escuro estilo
+  Spotify (sem copiar marca ou logotipo). Filtre por entidade ou linha
+  (Oxalá, Oxum, Iansã, Ogum, Preto-Velho, Caboclo, Iemanjá, Geral) ou
+  busque pelo título do ponto.
+- **Mais Tocadas** — ranking Top 10 por execuções reais na home. Cada vez
+  que o áudio de um ponto realmente começa a tocar, a execução é contada
+  (pausar e retomar não conta de novo); sem áudio não há o que contar, e o
+  ranking mostra 0 execuções sem inventar números.
+- **Player global** — barra fixa embaixo toca qualquer ponto sem sair da
+  página, com anterior/próximo, progresso e volume, e leva ao karaokê.
 - **Tela de karaokê imersiva** — imagens da entidade, letra rolando em
   sincronia com o áudio e atabaque em destaque para cantar por cima.
 - **Microfone e nota** — cante junto e receba uma nota por afinação e ritmo,
@@ -76,14 +85,14 @@ Em produção o app foi pensado para rodar sob um subcaminho (ex.:
 ## Estrutura do projeto
 
 ```
-index.php            Catálogo com busca e filtros
+index.php            Início (Mais Tocadas, fileiras por entidade), Buscar e Biblioteca
 ponto.php            Tela de karaokê
 auth.php             Cadastro, login e logout
 admin/               Gestão do acervo (upload de áudio e letra)
 editor/              Editor de sincronismo de letra e áudio
-api/                 Endpoints JSON (pontos, favoritos, notas, auth)
+api/                 Endpoints JSON (pontos, ranking, play, favoritos, notas, auth)
 assets/              CSS, JS, ícones e imagens das entidades
-database/            schema.sql e seed.sql (11 pontos iniciais)
+database/            schema.sql, seed.sql (11 pontos iniciais) e migrations/
 data/                Arquivos .ponto e áudios enviados (não versionado)
 docs/                Formato do ponto, editor e instalação
 ```

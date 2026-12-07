@@ -58,6 +58,24 @@
   var indiceAtivo = -1;
   var arrastandoBarra = false;
 
+  /* --- Contagem de execução (ranking): só quando o áudio realmente começa.
+   * Uma vez por início de execução; pausar/retomar não conta de novo. */
+  var playContado = false;
+  function registrarPlay() {
+    if (playContado || !K.pontoId) return;
+    playContado = true;
+    fetch((K.basePath || '') + '/api/play.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ponto_id: K.pontoId, csrf_token: K.csrfToken })
+    }).catch(function () { /* ranking é secundário; o áudio continua */ });
+  }
+
+  /* Quando o player global começa, pausa o player desta página. */
+  document.addEventListener('karaoke:bar-play', function () {
+    if (audio && !audio.paused) audio.pause();
+  });
+
   function linhaAtualIndice(tempo) {
     var idx = -1;
     for (var i = 0; i < linhas.length; i++) {
@@ -88,10 +106,15 @@
       tempoAtualEl.textContent = fmtTempo(audio.currentTime);
       destacarLinha(linhaAtualIndice(audio.currentTime));
     });
-    audio.addEventListener('play', function () { btnPlay.textContent = '⏸ Pausar'; });
+    audio.addEventListener('play', function () {
+      btnPlay.textContent = '⏸ Pausar';
+      if (window.KaraokePlayer) window.KaraokePlayer.pause();
+      registrarPlay();
+    });
     audio.addEventListener('pause', function () { btnPlay.textContent = '▶ Tocar'; });
     audio.addEventListener('ended', function () {
       btnPlay.textContent = '▶ Tocar';
+      playContado = false;
       destacarLinha(-1);
     });
     btnPlay.addEventListener('click', function () {
@@ -99,6 +122,7 @@
       else audio.pause();
     });
     btnReiniciar.addEventListener('click', function () {
+      playContado = false;
       audio.currentTime = 0;
       audio.play();
     });

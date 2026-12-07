@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS pontos (
     linha          VARCHAR(60)  NOT NULL DEFAULT 'Umbanda',
     audio_arquivo  VARCHAR(190) NULL COMMENT 'Nome do arquivo em data/audio/ (ex.: ponto-3.mp3)',
     ponto_arquivo  VARCHAR(190) NULL COMMENT 'Nome do arquivo em data/pontos/ (ex.: ponto-3.ponto)',
+    plays          INT UNSIGNED NOT NULL DEFAULT 0 COMMENT 'Número de execuções do áudio (ranking Mais Tocadas)',
     status         ENUM('aguardando','publicado','oculto') NOT NULL DEFAULT 'aguardando',
     criado_em      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     atualizado_em  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

@@ -12,7 +12,7 @@ $user = current_user();
 $entidade = trim((string) ($_GET['entidade'] ?? ''));
 $q = trim((string) ($_GET['q'] ?? ''));
 
-$sql = 'SELECT id, titulo, entidade, linha, audio_arquivo, ponto_arquivo, status
+$sql = 'SELECT id, titulo, entidade, linha, audio_arquivo, ponto_arquivo, status, plays
         FROM pontos WHERE status <> :oculto';
 $params = [':oculto' => 'oculto'];
 if ($entidade !== '' && in_array($entidade, entidades(), true)) {
@@ -23,7 +23,9 @@ if ($q !== '') {
     $sql .= ' AND titulo LIKE :q';
     $params[':q'] = '%' . $q . '%';
 }
-$sql .= ' ORDER BY id';
+$sql .= (string) ($_GET['ordem'] ?? '') === 'mais_tocadas'
+    ? ' ORDER BY plays DESC, id ASC'
+    : ' ORDER BY id';
 $stmt = db()->prepare($sql);
 $stmt->execute($params);
 $pontos = $stmt->fetchAll();
@@ -45,6 +47,7 @@ foreach ($pontos as $p) {
         'entidade'   => $p['entidade'],
         'linha'      => $p['linha'],
         'status'     => $p['status'],
+        'plays'      => (int) ($p['plays'] ?? 0),
         'tem_audio'  => !empty($p['audio_arquivo']),
         'tem_letra'  => !empty($p['ponto_arquivo']),
         'favorito'   => in_array((int) $p['id'], $favoritos, true),

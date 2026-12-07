@@ -41,6 +41,7 @@ json_response([
     'entidade'  => $ponto['entidade'],
     'linha'     => $ponto['linha'],
     'status'    => $ponto['status'],
+    'plays'     => (int) ($ponto['plays'] ?? 0),
     'tem_audio' => $tem_audio,
     'tem_letra' => $linhas !== [],
     'audio_url' => $tem_audio

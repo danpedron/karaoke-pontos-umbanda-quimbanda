@@ -45,6 +45,9 @@ servidor, com o código já em `/var/www/karaoke`). Ele é idempotente e faz:
    `config.php`, nunca versionada);
 2. Importa `database/schema.sql` + `database/seed.sql` (só se o banco
    ainda não tiver tabelas);
+2b. Aplica as migrations de `database/migrations/` (idempotentes — seguro
+   rodar a cada deploy; ex.: `001-plays.sql` adiciona a coluna `plays`
+   do ranking de Mais Tocadas);
 3. Ajusta dono/permissões de `data/` para `www-data`;
 4. Cria o symlink `/var/www/geekserver/karaoke -> /var/www/karaoke`
    (o vhost `geekserver.dynu.net` serve o app em `/karaoke/`);
@@ -101,8 +104,9 @@ python3 -c "import json; json.load(open('manifest.json')); print('manifest ok')"
 
 No servidor, após o deploy:
 
-1. `https://geekserver.dynu.net/karaoke/` — catálogo com os 11 pontos,
-   todos como "Aguardando envio" (sem áudio/letra ainda);
+1. `https://geekserver.dynu.net/karaoke/` — home com Mais Tocadas (Top 10,
+   todos com 0 execuções até o primeiro play), fileiras por entidade e
+   todos os 11 pontos, todos como "Aguardando envio" (sem áudio/letra ainda);
 2. Busca por "Oxum" e filtro por entidade funcionam;
 3. `auth.php?a=register` cria conta; login libera favorito e download;
 4. `admin/setup.php` cria o admin; `admin/` lista os 11 pontos;
@@ -122,13 +126,13 @@ karaoke-mvp/
 ├── sw.js                service worker (cache do app shell + fallback offline)
 ├── config.example.php   modelo do config.php (config.php não vai ao repo)
 ├── includes/            bootstrap (BASE_PATH, PDO, sessão, CSRF), parser .ponto, uploads, layout
-├── api/                 pontos, ponto, favorito, nota, historico, upload, auth (JSON)
+├── api/                 pontos, ponto, ranking, play, favorito, nota, historico, upload, auth (JSON)
 ├── admin/               gestão do acervo + setup.php (primeiro admin)
 ├── editor/              editor de sincronismo (MP3 + TXT → .ponto)
 ├── assets/              css, js, ícones SVG, imagens das entidades (SVG locais)
 ├── data/audio/          MP3s enviados (não versionado)
 ├── data/pontos/         arquivos .ponto (não versionado, exceto o exemplo de formato)
-├── database/            schema.sql + seed.sql (11 pontos, status "aguardando")
+├── database/            schema.sql + seed.sql (11 pontos, status "aguardando") + migrations/ (ex.: plays)
 ├── docs/                FORMATO-PONTO.md, EDITOR.md, INSTALACAO.md (este arquivo)
 └── deploy/              nginx-karaoke-location.conf + setup-server.sh
 ```

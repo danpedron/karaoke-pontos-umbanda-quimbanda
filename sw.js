@@ -10,7 +10,7 @@
 
 'use strict';
 
-var VERSAO_CACHE = 'karaoke-app-v1';
+var VERSAO_CACHE = 'karaoke-app-v2';
 
 var SHELL = [
   './',

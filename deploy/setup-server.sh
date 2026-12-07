@@ -36,6 +36,13 @@ else
   echo "Banco já com tabelas — schema/seed não reaplicados."
 fi
 
+# 2b. Migrations (idempotentes — seguro rodar a cada deploy)
+for MIG in "$APP_DIR"/database/migrations/*.sql; do
+  [ -f "$MIG" ] || continue
+  mariadb --default-character-set=utf8mb4 "$DB_NAME" < "$MIG"
+  echo "Migration aplicada: $(basename "$MIG")"
+done
+
 # 3. Permissões dos diretórios de upload
 mkdir -p "$APP_DIR/data/audio" "$APP_DIR/data/pontos"
 chown -R www-data:www-data "$APP_DIR/data"
