@@ -53,15 +53,31 @@
   /* Legenda sobre a imagem (tipo filme): anterior / atual / próxima.
    * Os tempos vêm de K.linhas (arquivo .ponto); não há mais lista de letra
    * embaixo da imagem. Antes de começar, a 1ª linha já aparece como atual. */
+  var legendaEl = $('#legenda');
   var legendaAnteriorEl = $('#legenda-anterior');
   var legendaAtualEl = $('#legenda-atual');
   var legendaProximaEl = $('#legenda-proxima');
+  /* Rolagem suave: a cada troca de linha o bloco da legenda desliza para
+   * cima com fade (CSS .legenda-rolando). Sem movimento reduzido no
+   * sistema e sem acumular animações em linhas curtas seguidas. */
+  var movimentoReduzido = !!(window.matchMedia
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var ultimaRolagem = 0;
+  function rolarLegenda(animar) {
+    if (!legendaEl || !animar || movimentoReduzido) return;
+    var agora = Date.now();
+    if (agora - ultimaRolagem < 180) return;
+    ultimaRolagem = agora;
+    legendaEl.classList.remove('legenda-rolando');
+    void legendaEl.offsetWidth; /* força reflow para reiniciar a animação */
+    legendaEl.classList.add('legenda-rolando');
+  }
   var linhas = (K.linhas || []).map(function (l) {
     return { tempo: (l.tempo === null || l.tempo === undefined) ? null : parseFloat(l.tempo), texto: String(l.texto || '') };
   });
   var indiceAtivo = -1;
 
-  function atualizarLegenda(idx) {
+  function atualizarLegenda(idx, animar) {
     if (!legendaAtualEl) return;
     var anterior = '', atual = '', proxima = '';
     if (!linhas.length) {
@@ -79,6 +95,7 @@
     legendaProximaEl.textContent = proxima;
     legendaAnteriorEl.setAttribute('aria-hidden', anterior ? 'false' : 'true');
     legendaProximaEl.setAttribute('aria-hidden', proxima ? 'false' : 'true');
+    rolarLegenda(animar);
   }
   var arrastandoBarra = false;
 
@@ -112,10 +129,10 @@
   function destacarLinha(idx) {
     if (idx === indiceAtivo) return;
     indiceAtivo = idx;
-    atualizarLegenda(idx);
+    atualizarLegenda(idx, true);
   }
 
-  atualizarLegenda(-1);
+  atualizarLegenda(-1, false); /* 1ª renderização: sem animação de entrada */
 
   if (audio) {
     audio.addEventListener('loadedmetadata', function () {

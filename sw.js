@@ -10,7 +10,7 @@
 
 'use strict';
 
-var VERSAO_CACHE = 'karaoke-app-v4';
+var VERSAO_CACHE = 'karaoke-app-v5';
 /* IMPORTANTE: ao mudar CSS/JS, suba APP_VERSAO (includes/bootstrap.php) e
  * VERSAO_CACHE aqui JUNTOS. A versão anterior (v2) nunca foi subida entre o
  * redesign Spotify e a legenda sobre a imagem: o SW novo instalou com o
@@ -24,10 +24,10 @@ var SHELL = [
   './',
   './index.php',
   './manifest.json',
-  './assets/css/style.css?v=3',
-  './assets/js/app.js?v=3',
-  './assets/js/karaoke.js?v=3',
-  './assets/js/editor.js?v=3',
+  './assets/css/style.css?v=5',
+  './assets/js/app.js?v=5',
+  './assets/js/karaoke.js?v=5',
+  './assets/js/editor.js?v=5',
   './assets/icons/icon-192.svg',
   './assets/icons/icon-512.svg',
   './assets/img/entidades/geral.svg',
