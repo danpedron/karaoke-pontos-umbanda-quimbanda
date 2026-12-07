@@ -91,10 +91,38 @@ pagina_topo((string) $ponto['titulo'], $user);
     <?php endif; ?>
   </header>
 
-  <figure class="slideshow" aria-label="Imagens da linha de <?= e((string) $ponto['entidade']) ?>">
-    <img id="slide-a" src="<?= e($imagens[0]) ?>" alt="Arte da linha de <?= e((string) $ponto['entidade']) ?>">
-    <img id="slide-b" src="<?= e($imagens[1]) ?>" alt="" aria-hidden="true" class="slide-oculto">
-  </figure>
+  <div class="karaoke-palco" id="karaoke-palco">
+    <figure class="slideshow" aria-label="Imagens da linha de <?= e((string) $ponto['entidade']) ?>">
+      <img id="slide-a" src="<?= e($imagens[0]) ?>" alt="Arte da linha de <?= e((string) $ponto['entidade']) ?>">
+      <img id="slide-b" src="<?= e($imagens[1]) ?>" alt="" aria-hidden="true" class="slide-oculto">
+    </figure>
+
+    <div class="legenda" id="legenda" aria-label="Letra do ponto" aria-live="polite">
+      <p class="legenda-linha legenda-anterior" id="legenda-anterior" aria-hidden="true"></p>
+      <p class="legenda-linha legenda-atual" id="legenda-atual"><?php if ($tem_letra): ?><?= e((string) $linhas[0]['texto']) ?><?php else: ?>Letra a enviar — este ponto ainda não tem arquivo de letra sincronizada.<?php endif; ?></p>
+      <p class="legenda-linha legenda-proxima" id="legenda-proxima" aria-hidden="true"><?php if ($tem_letra && isset($linhas[1])): ?><?= e((string) $linhas[1]['texto']) ?><?php endif; ?></p>
+    </div>
+
+    <div class="palco-controles">
+      <?php if ($tem_audio): ?>
+        <button type="button" id="btn-palco-play" class="palco-botao" aria-label="Tocar ou pausar">▶</button>
+      <?php endif; ?>
+      <button type="button" id="btn-fullscreen-palco" class="palco-botao" aria-label="Entrar em tela cheia" aria-pressed="false" title="Tela cheia (F)">⛶</button>
+    </div>
+    <div class="nota-overlay" id="nota-overlay" hidden role="status" aria-live="polite">
+      <div class="nota-overlay-conteudo">
+        <p class="nota-overlay-rotulo" id="nota-overlay-rotulo">Sua nota</p>
+        <p class="nota-overlay-numero" id="nota-overlay-numero">—</p>
+        <p class="nota-overlay-detalhe" id="nota-overlay-detalhe"></p>
+        <p class="nota-overlay-status" id="nota-overlay-status"></p>
+        <div class="nota-overlay-acoes">
+          <button type="button" id="btn-cantar-de-novo" class="botao">↺ Cantar de novo</button>
+          <button type="button" id="btn-fechar-nota" class="botao botao-secundario">Fechar</button>
+        </div>
+      </div>
+    </div>
+    <button type="button" id="btn-sair-fullscreen" class="palco-botao palco-sair" hidden>Sair da tela cheia (Esc)</button>
+  </div>
 
   <section class="player" aria-label="Player do ponto">
     <?php if ($tem_audio): ?>
@@ -102,6 +130,7 @@ pagina_topo((string) $ponto['titulo'], $user);
       <div class="player-controles">
         <button type="button" id="btn-play" class="botao botao-grande">▶ Tocar</button>
         <button type="button" id="btn-reiniciar" class="botao botao-secundario">↺ Reiniciar</button>
+        <button type="button" id="btn-fullscreen" class="botao botao-secundario" aria-pressed="false" title="Tela cheia (F)">⛶ Tela cheia</button>
       </div>
       <div class="player-progresso">
         <span id="tempo-atual">0:00</span>
@@ -127,32 +156,17 @@ pagina_topo((string) $ponto['titulo'], $user);
     <h2>Cantar com microfone</h2>
     <?php if (!$tem_audio): ?>
       <p class="aviso">O canto com microfone e a nota aguardam o áudio deste ponto. Sem o áudio original não há referência de afinação e ritmo para avaliar — e o app não inventa nota.</p>
-    <?php elseif ($user === null): ?>
-      <p class="aviso"><a href="<?= e(u('auth.php?a=login')) ?>">Entre na sua conta</a> para cantar com o microfone e guardar sua nota no histórico.</p>
     <?php else: ?>
-      <p>Toque o áudio, cante junto e depois encerre para ver sua nota de afinação e ritmo.</p>
+      <p>Toque o áudio, cante junto e, quando a música acabar, sua nota aparece automaticamente sobre a imagem — sem precisar clicar em encerrar.</p>
+      <?php if ($user === null): ?>
+        <p class="aviso">Você pode cantar sem conta e ver sua nota na tela, mas ela não é registrada. <a href="<?= e(u('auth.php?a=login')) ?>">Entre na sua conta</a> para salvar a nota no histórico e entrar no ranking de cantores.</p>
+      <?php endif; ?>
       <div class="mic-controles">
         <button type="button" id="btn-mic" class="botao">🎤 Começar a cantar</button>
-        <button type="button" id="btn-encerrar" class="botao botao-secundario" disabled>Encerrar e ver minha nota</button>
+        <button type="button" id="btn-encerrar" class="botao botao-secundario" disabled>Encerrar agora e ver minha nota</button>
       </div>
       <p class="mic-ao-vivo" id="mic-ao-vivo" aria-live="polite">Microfone desligado.</p>
       <div id="resultado-nota" class="resultado-nota" hidden></div>
-    <?php endif; ?>
-  </section>
-
-  <section class="letra" aria-label="Letra do ponto">
-    <h2>Letra</h2>
-    <?php if (!$tem_letra): ?>
-      <p class="vazio">Letra a enviar — este ponto ainda não tem arquivo de letra sincronizada.</p>
-    <?php else: ?>
-      <div id="letra-linhas">
-        <?php foreach ($linhas as $i => $linha): ?>
-          <p class="linha-letra<?= ($linha['tempo'] === null) ? ' linha-sem-tempo' : '' ?>"
-             data-indice="<?= $i ?>"
-             data-tempo="<?= $linha['tempo'] === null ? '' : e(number_format((float) $linha['tempo'], 2, '.', '')) ?>"><?= e((string) $linha['texto']) ?></p>
-        <?php endforeach; ?>
-      </div>
-      <p class="letra-nota">A linha atual fica destacada enquanto o áudio toca.</p>
     <?php endif; ?>
   </section>
 </article>

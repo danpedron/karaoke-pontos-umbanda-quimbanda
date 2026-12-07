@@ -33,6 +33,26 @@ $stmt->execute([':oculto' => 'oculto']);
 $ranking = $stmt->fetchAll();
 $total_plays = array_sum(array_map(static fn ($p) => (int) $p['plays'], $todos));
 
+// --- Ranking de cantores: melhor nota de cada usuário em cada ponto ---
+// Só performances reais registradas em historico_notas; vazio se ninguém cantou ainda.
+$cantores = db()->query(
+    'SELECT u.nome AS cantor, p.titulo AS ponto, p.id AS ponto_id,
+            h.nota, h.afinacao, h.ritmo, h.criado_em
+     FROM historico_notas h
+     JOIN users u ON u.id = h.user_id
+     JOIN pontos p ON p.id = h.ponto_id
+     WHERE h.id IN (
+         SELECT MIN(h2.id) FROM historico_notas h2
+         WHERE h2.nota = (
+             SELECT MAX(h3.nota) FROM historico_notas h3
+             WHERE h3.user_id = h2.user_id AND h3.ponto_id = h2.ponto_id
+         )
+         GROUP BY h2.user_id, h2.ponto_id
+     )
+     ORDER BY h.nota DESC, h.criado_em ASC
+     LIMIT 10'
+)->fetchAll();
+
 // --- Favoritos do usuário logado ---
 $favoritos = [];
 if ($user !== null && $todos !== []) {
@@ -224,6 +244,27 @@ pagina_topo($titulo_pagina, $user);
         </div>
       <?php endforeach; ?>
     </div>
+  </section>
+
+  <section class="ranking" aria-label="Melhores cantores">
+    <h2>Melhores cantores</h2>
+    <?php if ($cantores === []): ?>
+      <p class="ranking-vazio">Ainda ninguém cantou com o microfone — seja o primeiro: cante um ponto até o fim e sua nota entra aqui.</p>
+    <?php else: ?>
+      <div class="ranking-lista">
+        <?php foreach ($cantores as $pos => $c): ?>
+          <div class="rank-row rank-cantor">
+            <span class="rank-posicao"><?= $pos + 1 ?></span>
+            <div class="rank-titulo">
+              <span><?= e((string) $c['cantor']) ?></span>
+              <div class="rank-entidade"><a href="<?= e(u('ponto.php?id=' . (int) $c['ponto_id'])) ?>"><?= e((string) $c['ponto']) ?></a></div>
+            </div>
+            <span class="rank-plays"><?= e(number_format((float) $c['nota'], 1, ',', '.')) ?> / 100</span>
+            <span class="rank-entidade">Afinação <?= e(number_format((float) $c['afinacao'], 0, ',', '.')) ?> · Ritmo <?= e(number_format((float) $c['ritmo'], 0, ',', '.')) ?></span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </section>
 
   <?php

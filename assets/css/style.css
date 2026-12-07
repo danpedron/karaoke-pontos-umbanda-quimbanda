@@ -321,6 +321,7 @@ input[type="range"] { accent-color: var(--dourado); }
   cursor: pointer; font-size: 0.9rem;
 }
 .rank-play:hover { background: var(--texto); color: #121212; border-color: var(--texto); }
+.rank-cantor { grid-template-columns: 2.2em 1fr auto auto; }
 .ranking-vazio { color: var(--texto-fraco); font-size: 0.95rem; }
 
 /* --- Tabelas --- */
@@ -365,16 +366,135 @@ input[type="range"] { accent-color: var(--dourado); }
 .pb-direita { display: flex; gap: 0.8em; align-items: center; justify-content: flex-end; }
 .pb-direita input[type="range"] { width: 100px; }
 
-/* --- Karaokê --- */
+/* --- Karaokê: palco em tela cheia com a letra como legenda sobre a imagem --- */
 .migalha { margin: 0 0 0.5em; }
 .karaoke { display: grid; gap: 1.2em; }
 .karaoke-cabecalho { display: flex; justify-content: space-between; align-items: start; gap: 1em; flex-wrap: wrap; }
 .karaoke-cabecalho h1 { margin: 0; }
 
-.slideshow { position: relative; margin: 0; border-radius: var(--raio); overflow: hidden; border: 1px solid var(--borda); }
-.slideshow img { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; transition: opacity 1.2s ease; }
+.karaoke-palco {
+  position: relative;
+  margin: 0;
+  border-radius: var(--raio);
+  overflow: hidden;
+  border: 1px solid var(--borda);
+  background: #000;
+  aspect-ratio: 16 / 9;
+}
+.karaoke-palco .slideshow {
+  position: absolute; inset: 0;
+  margin: 0; border: 0; border-radius: 0;
+}
+.slideshow img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 1.2s ease; }
 .slideshow img + img { position: absolute; inset: 0; }
 .slide-oculto { opacity: 0; }
+
+/* Legenda tipo filme: anterior e próxima apagadas, atual destacada e grande. */
+.legenda {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  z-index: 2;
+  padding: 1.2em 5% 1.6em;
+  text-align: center;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0) 100%);
+  pointer-events: none;
+}
+.legenda-linha { margin: 0.1em 0; line-height: 1.35; }
+.legenda-anterior, .legenda-proxima {
+  font-size: clamp(0.95rem, 1.8vw, 1.3rem);
+  color: rgba(255, 255, 255, 0.55);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+  min-height: 1.35em;
+}
+.legenda-atual {
+  font-size: clamp(1.5rem, 3.6vw, 2.6rem);
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+  background: rgba(0, 0, 0, 0.35);
+  display: inline-block;
+  padding: 0.1em 0.5em;
+  border-radius: 8px;
+  max-width: 100%;
+}
+
+/* Controles do palco: discretos, sempre sobre a imagem. */
+.palco-controles {
+  position: absolute; top: 0.7em; left: 0.7em; right: 0.7em;
+  z-index: 3;
+  display: flex; justify-content: space-between; align-items: start;
+  pointer-events: none;
+}
+.palco-controles .palco-botao { pointer-events: auto; }
+.palco-botao {
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  padding: 0.45em 0.8em;
+  font: inherit; font-size: 0.95rem; font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(2px);
+}
+.palco-botao:hover { background: rgba(0, 0, 0, 0.8); border-color: #fff; }
+.palco-sair {
+  position: absolute; top: 0.7em; right: 0.7em; z-index: 4;
+}
+
+/* Nota automática ao fim da música: overlay grande sobre a imagem. */
+.nota-overlay {
+  position: absolute; inset: 0; z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(2px);
+  text-align: center;
+  padding: 1em;
+}
+.nota-overlay[hidden] { display: none; }
+.nota-overlay-conteudo { max-width: 640px; }
+.nota-overlay-rotulo {
+  margin: 0; font-size: clamp(1rem, 2.5vw, 1.4rem); font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.12em; color: var(--dourado-claro);
+}
+.nota-overlay-numero {
+  margin: 0.05em 0;
+  font-size: clamp(4rem, 14vw, 8rem);
+  font-weight: 800; line-height: 1;
+  color: var(--dourado);
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8);
+  font-variant-numeric: tabular-nums;
+}
+.nota-overlay-detalhe { margin: 0.2em 0; font-size: clamp(1.05rem, 2.6vw, 1.5rem); font-weight: 700; }
+.nota-overlay-status { margin: 0.4em 0 1em; color: var(--texto-fraco); font-size: 1rem; }
+.nota-overlay-acoes { display: flex; gap: 0.7em; justify-content: center; flex-wrap: wrap; }
+
+/* Fullscreen (TV): só o palco — sidebar, player global e resto da página
+ * ficam fora do elemento em fullscreen e somem sozinhos. Legenda bem maior. */
+.karaoke-palco:fullscreen,
+.karaoke-palco:-webkit-full-screen {
+  width: 100%; height: 100%;
+  aspect-ratio: auto;
+  border: 0; border-radius: 0;
+}
+.karaoke-palco:fullscreen .legenda,
+.karaoke-palco:-webkit-full-screen .legenda { padding-bottom: 5vh; }
+.karaoke-palco:fullscreen .legenda-atual,
+.karaoke-palco:-webkit-full-screen .legenda-atual {
+  font-size: clamp(2rem, 5vw, 4.2rem);
+}
+.karaoke-palco:fullscreen .legenda-anterior,
+.karaoke-palco:fullscreen .legenda-proxima,
+.karaoke-palco:-webkit-full-screen .legenda-anterior,
+.karaoke-palco:-webkit-full-screen .legenda-proxima {
+  font-size: clamp(1.2rem, 2.4vw, 2rem);
+}
+.karaoke-palco:fullscreen .palco-controles,
+.karaoke-palco:-webkit-full-screen .palco-controles { opacity: 0.35; }
+.karaoke-palco:fullscreen #btn-fullscreen-palco,
+.karaoke-palco:-webkit-full-screen #btn-fullscreen-palco { display: none; }
+.karaoke-palco:fullscreen .palco-controles:hover,
+.karaoke-palco:fullscreen .palco-controles:focus-within,
+.karaoke-palco:-webkit-full-screen .palco-controles:hover,
+.karaoke-palco:-webkit-full-screen .palco-controles:focus-within { opacity: 1; }
 
 .player { background: var(--fundo-2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1em; }
 .player-controles { display: flex; gap: 0.6em; flex-wrap: wrap; }
@@ -391,22 +511,6 @@ input[type="range"] { accent-color: var(--dourado); }
 .resultado-nota { margin-top: 1em; }
 .resultado-nota .nota-grande { font-size: 2.2rem; color: var(--dourado-claro); margin: 0.2em 0; }
 .resultado-nota table { margin-top: 0.5em; }
-
-.letra { background: var(--fundo-2); border: 1px solid var(--borda); border-radius: var(--raio); padding: 1em 1.2em; }
-.linha-letra {
-  margin: 0.15em 0;
-  padding: 0.45em 0.7em;
-  border-radius: 8px;
-  font-size: 1.25rem;
-  transition: background 0.2s ease;
-}
-.linha-letra.linha-ativa {
-  background: var(--terracota);
-  color: #fff;
-  font-weight: bold;
-}
-.linha-sem-tempo { opacity: 0.75; }
-.letra-nota { color: var(--texto-fraco); font-size: 0.9rem; }
 
 /* --- Admin --- */
 .admin-ponto {
@@ -493,6 +597,8 @@ input[type="range"] { accent-color: var(--dourado); }
   .nav-mobile a:hover { color: var(--texto); }
   .spot-play { opacity: 1; transform: none; }
   .rank-row { grid-template-columns: 1.8em 40px 1fr auto; }
+  .rank-cantor { grid-template-columns: 1.8em 1fr auto; }
+  .rank-cantor .rank-entidade:last-child { display: none; }
   .rank-entidade { display: none; }
   .rank-capa img { width: 40px; height: 40px; }
 }

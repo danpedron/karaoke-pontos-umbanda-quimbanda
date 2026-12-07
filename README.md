@@ -21,10 +21,20 @@ entidade, avaliação pelo microfone e uso offline.
   ranking mostra 0 execuções sem inventar números.
 - **Player global** — barra fixa embaixo toca qualquer ponto sem sair da
   página, com anterior/próximo, progresso e volume, e leva ao karaokê.
-- **Tela de karaokê imersiva** — imagens da entidade, letra rolando em
-  sincronia com o áudio e atabaque em destaque para cantar por cima.
-- **Microfone e nota** — cante junto e receba uma nota por afinação e ritmo,
-  guardada no seu histórico para acompanhar a evolução.
+- **Tela de karaokê imersiva** — imagens da entidade em tela cheia com a
+  letra como legenda sobre a imagem (linha anterior apagada, atual em
+  destaque e próxima apagada, como legenda de filme), botão de tela cheia
+  (tecla F) pensado para TV, e atabaque em destaque para cantar por cima.
+- **Microfone e nota automática** — cante junto e, quando a música acabar,
+  sua nota aparece sozinha, em letra grande, sobre a imagem — sem clicar
+  em encerrar (o botão de encerrar fica só como atalho para terminar
+  antes). A nota é por afinação e ritmo. Quem está logado salva a nota no
+  histórico e entra no ranking de cantores; visitante vê a nota na tela,
+  mas não é registrado.
+- **Ranking de cantores** — melhores notas por usuário e ponto, na home.
+  Só entram performances reais registradas a partir do canto com
+  microfone; sem nenhuma performance, o ranking aparece vazio, sem
+  inventar números.
 - **Offline de verdade** — baixe os pontos desejados e pratique sem conexão:
   áudio, letra e imagens ficam no aparelho.
 - **Login e cadastro** — visitantes exploram o acervo; o uso completo

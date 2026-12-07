@@ -50,12 +50,36 @@
   var barra = $('#barra-progresso');
   var tempoAtualEl = $('#tempo-atual');
   var tempoTotalEl = $('#tempo-total');
-  var linhasEl = Array.prototype.slice.call(document.querySelectorAll('.linha-letra'));
-  var linhas = linhasEl.map(function (el) {
-    var t = el.getAttribute('data-tempo');
-    return { el: el, tempo: t === '' ? null : parseFloat(t) };
+  /* Legenda sobre a imagem (tipo filme): anterior / atual / próxima.
+   * Os tempos vêm de K.linhas (arquivo .ponto); não há mais lista de letra
+   * embaixo da imagem. Antes de começar, a 1ª linha já aparece como atual. */
+  var legendaAnteriorEl = $('#legenda-anterior');
+  var legendaAtualEl = $('#legenda-atual');
+  var legendaProximaEl = $('#legenda-proxima');
+  var linhas = (K.linhas || []).map(function (l) {
+    return { tempo: (l.tempo === null || l.tempo === undefined) ? null : parseFloat(l.tempo), texto: String(l.texto || '') };
   });
   var indiceAtivo = -1;
+
+  function atualizarLegenda(idx) {
+    if (!legendaAtualEl) return;
+    var anterior = '', atual = '', proxima = '';
+    if (!linhas.length) {
+      atual = 'Letra a enviar — este ponto ainda não tem arquivo de letra sincronizada.';
+    } else if (idx < 0) {
+      atual = linhas[0].texto;
+      proxima = linhas.length > 1 ? linhas[1].texto : '';
+    } else {
+      anterior = idx > 0 ? linhas[idx - 1].texto : '';
+      atual = linhas[idx].texto;
+      proxima = idx + 1 < linhas.length ? linhas[idx + 1].texto : '';
+    }
+    legendaAnteriorEl.textContent = anterior;
+    legendaAtualEl.textContent = atual;
+    legendaProximaEl.textContent = proxima;
+    legendaAnteriorEl.setAttribute('aria-hidden', anterior ? 'false' : 'true');
+    legendaProximaEl.setAttribute('aria-hidden', proxima ? 'false' : 'true');
+  }
   var arrastandoBarra = false;
 
   /* --- Contagem de execução (ranking): só quando o áudio realmente começa.
@@ -87,15 +111,11 @@
 
   function destacarLinha(idx) {
     if (idx === indiceAtivo) return;
-    if (indiceAtivo >= 0 && linhas[indiceAtivo]) {
-      linhas[indiceAtivo].el.classList.remove('linha-ativa');
-    }
     indiceAtivo = idx;
-    if (idx >= 0 && linhas[idx]) {
-      linhas[idx].el.classList.add('linha-ativa');
-      linhas[idx].el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-    }
+    atualizarLegenda(idx);
   }
+
+  atualizarLegenda(-1);
 
   if (audio) {
     audio.addEventListener('loadedmetadata', function () {
@@ -108,14 +128,23 @@
     });
     audio.addEventListener('play', function () {
       btnPlay.textContent = '⏸ Pausar';
+      sincronizarPalcoPlay();
+      if (audio.currentTime < 1) { notaExibida = false; micUsadoNestaExecucao = false; esconderNotaOverlay(); }
       if (window.KaraokePlayer) window.KaraokePlayer.pause();
       registrarPlay();
     });
-    audio.addEventListener('pause', function () { btnPlay.textContent = '▶ Tocar'; });
+    audio.addEventListener('pause', function () {
+      btnPlay.textContent = '▶ Tocar';
+      sincronizarPalcoPlay();
+    });
     audio.addEventListener('ended', function () {
       btnPlay.textContent = '▶ Tocar';
+      sincronizarPalcoPlay();
       playContado = false;
       destacarLinha(-1);
+      /* Nota automática: se o microfone foi usado nesta execução, a nota
+       * aparece sozinha sobre a imagem (sem clicar em encerrar). */
+      if (window.KaraokeAutoNota) window.KaraokeAutoNota();
     });
     btnPlay.addEventListener('click', function () {
       if (audio.paused) audio.play();
@@ -123,6 +152,9 @@
     });
     btnReiniciar.addEventListener('click', function () {
       playContado = false;
+      notaExibida = false;
+      micUsadoNestaExecucao = false;
+      esconderNotaOverlay();
       audio.currentTime = 0;
       audio.play();
     });
@@ -130,6 +162,89 @@
     barra.addEventListener('pointerup', function () { arrastandoBarra = false; });
     barra.addEventListener('input', function () {
       if (audio.duration) audio.currentTime = (parseInt(barra.value, 10) / 1000) * audio.duration;
+    });
+  }
+
+  /* ---------- Fullscreen (TV): só o palco entra em tela cheia ----------
+   * Sidebar, player global e resto da página ficam fora do elemento e
+   * somem sozinhos. Tecla F alterna; Esc sai (comportamento do navegador). */
+  var palco = $('#karaoke-palco');
+  var btnFullscreen = $('#btn-fullscreen');
+  var btnFullscreenPalco = $('#btn-fullscreen-palco');
+  var btnSairFullscreen = $('#btn-sair-fullscreen');
+  var btnPalcoPlay = $('#btn-palco-play');
+  var notaOverlay = $('#nota-overlay');
+  var notaOverlayRotulo = $('#nota-overlay-rotulo');
+  var notaOverlayNumero = $('#nota-overlay-numero');
+  var notaOverlayDetalhe = $('#nota-overlay-detalhe');
+  var notaOverlayStatus = $('#nota-overlay-status');
+  var notaExibida = false; // nota desta execução já foi mostrada/salva?
+  var micUsadoNestaExecucao = false; // microfone foi ligado nesta execução?
+
+  function emFullscreen() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function atualizarBotoesFullscreen() {
+    var ativo = emFullscreen();
+    [btnFullscreen, btnFullscreenPalco].forEach(function (b) {
+      if (!b) return;
+      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      if (b === btnFullscreen) b.textContent = ativo ? '✕ Sair da tela cheia' : '⛶ Tela cheia';
+      if (b === btnFullscreenPalco) b.setAttribute('aria-label', ativo ? 'Sair da tela cheia' : 'Entrar em tela cheia');
+    });
+    if (btnSairFullscreen) btnSairFullscreen.hidden = !ativo;
+  }
+  function alternarFullscreen() {
+    if (!palco) return;
+    if (emFullscreen()) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      return;
+    }
+    var p = palco.requestFullscreen
+      ? palco.requestFullscreen()
+      : (palco.webkitRequestFullscreen ? palco.webkitRequestFullscreen() : null);
+    if (p && p.catch) p.catch(function () { /* gesto/teclado sem permissão: fica no normal */ });
+  }
+  if (palco) {
+    [btnFullscreen, btnFullscreenPalco, btnSairFullscreen].forEach(function (b) {
+      if (b) b.addEventListener('click', alternarFullscreen);
+    });
+    document.addEventListener('fullscreenchange', atualizarBotoesFullscreen);
+    document.addEventListener('webkitfullscreenchange', atualizarBotoesFullscreen);
+    document.addEventListener('keydown', function (e) {
+      var alvo = e.target;
+      var digitando = alvo && (alvo.tagName === 'INPUT' || alvo.tagName === 'TEXTAREA' || alvo.tagName === 'SELECT' || alvo.isContentEditable);
+      if (!digitando && (e.key === 'f' || e.key === 'F')) {
+        e.preventDefault();
+        alternarFullscreen();
+      }
+    });
+    atualizarBotoesFullscreen();
+  }
+
+  /* Botão ▶/⏸ do palco: espelha o player principal. */
+  function sincronizarPalcoPlay() {
+    if (btnPalcoPlay) btnPalcoPlay.textContent = (audio && !audio.paused) ? '⏸' : '▶';
+  }
+  if (btnPalcoPlay && audio) {
+    btnPalcoPlay.addEventListener('click', function () {
+      if (audio.paused) audio.play();
+      else audio.pause();
+    });
+  }
+
+  function esconderNotaOverlay() {
+    if (notaOverlay) notaOverlay.hidden = true;
+  }
+  if ($('#btn-fechar-nota')) {
+    $('#btn-fechar-nota').addEventListener('click', esconderNotaOverlay);
+  }
+  if ($('#btn-cantar-de-novo')) {
+    $('#btn-cantar-de-novo').addEventListener('click', function () {
+      esconderNotaOverlay();
+      notaExibida = false;
+      if (audio) { audio.currentTime = 0; audio.play(); }
     });
   }
 
@@ -201,7 +316,11 @@
   var micAoVivo = $('#mic-ao-vivo');
   var resultadoNota = $('#resultado-nota');
 
-  if (btnMic && K.temAudio && K.logado) {
+  /* Microfone + nota automática ao fim da música.
+   * O microfone funciona também para visitante: ele vê a nota na tela,
+   * mas só a nota de quem está logado é salva (api/nota.php) e entra no
+   * ranking de cantores. Sem login, nada é registrado com nome. */
+  if (btnMic && K.temAudio) {
     var micAtivo = false;
     var streamMic = null;
     var ctxAudio = null;
@@ -319,6 +438,8 @@
           fonte.connect(analisador);
           amostras = [];
           micAtivo = true;
+          micUsadoNestaExecucao = true;
+          notaExibida = false;
           btnMic.textContent = '■ Parar microfone';
           btnEncerrar.disabled = false;
           resultadoNota.hidden = true;
@@ -397,12 +518,33 @@
       };
     }
 
+    /* Nota automática: mostra o resultado também como overlay grande sobre
+     * a imagem (o fluxo principal ao fim da música) e mantém o detalhe
+     * por linha na seção do microfone. Só salva quando logado. */
     function mostrarResultado(r) {
+      if (notaExibida) return;
+      notaExibida = true;
       resultadoNota.hidden = false;
       if (r.insuficiente) {
         resultadoNota.innerHTML =
           '<p class="aviso">' + r.motivo + '</p>';
+        if (notaOverlay) {
+          notaOverlayRotulo.textContent = 'Sem nota desta vez';
+          notaOverlayNumero.textContent = '—';
+          notaOverlayDetalhe.textContent = 'Voz insuficiente para avaliar.';
+          notaOverlayStatus.textContent = 'Cante junto com o áudio do início ao fim e tente de novo — sem voz suficiente, o app não inventa nota.';
+          notaOverlay.hidden = false;
+        }
         return;
+      }
+      if (notaOverlay) {
+        notaOverlayRotulo.textContent = 'Sua nota';
+        notaOverlayNumero.textContent = r.nota.toFixed(1);
+        notaOverlayDetalhe.textContent = 'Afinação ' + r.afinacao.toFixed(1) + ' · Ritmo ' + r.ritmo.toFixed(1);
+        notaOverlayStatus.textContent = K.logado
+          ? 'Salvando no seu histórico e no ranking de cantores...'
+          : 'Nota só na tela — entre na sua conta para salvar no histórico e entrar no ranking de cantores.';
+        notaOverlay.hidden = false;
       }
       var html = '<p class="nota-grande">Nota: ' + r.nota.toFixed(1) + ' / 100</p>' +
         '<p>Afinação: ' + r.afinacao.toFixed(1) + ' · Ritmo: ' + r.ritmo.toFixed(1) +
@@ -416,6 +558,11 @@
       html += '</tbody></table>';
       resultadoNota.innerHTML = html;
 
+      if (!K.logado) {
+        var spanVisitante = resultadoNota.querySelector('.status-offline');
+        if (spanVisitante) spanVisitante.textContent = '(nota só na tela — entre para salvar e entrar no ranking.)';
+        return;
+      }
       fetch((K.basePath || '') + '/api/nota.php', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -430,12 +577,26 @@
           if (span) {
             span.textContent = dados.ok ? '(nota salva no seu histórico.)' : '(não foi possível salvar a nota.)';
           }
+          if (notaOverlayStatus) {
+            notaOverlayStatus.textContent = dados.ok
+              ? 'Nota salva no seu histórico e no ranking de cantores.'
+              : 'Não foi possível salvar a nota.';
+          }
         })
         .catch(function () {
           var span = resultadoNota.querySelector('.status-offline');
           if (span) span.textContent = '(não foi possível salvar a nota.)';
+          if (notaOverlayStatus) notaOverlayStatus.textContent = 'Não foi possível salvar a nota.';
         });
     }
+
+    /* Gatilho automático: chamado quando o áudio termina. Só avalia se o
+     * microfone foi usado nesta execução; só ouvir não gera nota. */
+    window.KaraokeAutoNota = function () {
+      if (!micUsadoNestaExecucao || notaExibida) return;
+      pararMic();
+      mostrarResultado(calcularNota());
+    };
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, function (c) {
