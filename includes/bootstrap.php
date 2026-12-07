@@ -58,7 +58,7 @@ define('APP_NAME', $app_name);
  * Service Worker. SUBA JUNTO COM VERSAO_CACHE (sw.js) a cada deploy que
  * mudar CSS ou JS — sem isso o navegador continua servindo os arquivos
  * velhos do cache (foi o que quebrou a legenda do karaokê em 07/12/2026). */
-define('APP_VERSAO', '8');
+define('APP_VERSAO', '9');
 define('UPLOAD_MAX_MB', (int) $upload_max_mb);
 define('AUDIO_DIR', __DIR__ . '/../data/audio');
 define('PONTO_DIR', __DIR__ . '/../data/pontos');

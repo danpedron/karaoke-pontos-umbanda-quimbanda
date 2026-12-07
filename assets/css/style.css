@@ -416,9 +416,11 @@ input[type="range"] { accent-color: var(--dourado); }
 
 /* Zoom-in / zoom-out da letra, sem piscar: ao trocar de linha, a linha
  * nova cresce (scale 0.92 → 1) e a que saiu do destaque encolhe
- * (scale 1.18 → 1), só com transform via Web Animations API, em
- * karaoke.js. NÃO animar opacidade aqui: a versão anterior ia de
- * opacity 0 → 1 e sumia com as 3 linhas a cada troca — era a piscada.
+ * (scale 1.15 → 1), só com transform via Web Animations API, em
+ * karaoke.js — com duração calculada pelo intervalo até a próxima linha
+ * (70% do intervalo, piso 600 ms, teto 2,5 s) e uma deriva lenta cobrindo
+ * o restante do intervalo. NÃO animar opacidade aqui: a versão anterior
+ * ia de opacity 0 → 1 e sumia com as 3 linhas a cada troca — era a piscada.
  * A imagem de fundo não é tocada por essa animação (camada separada).
  * Sem movimento reduzido no sistema o JS nem anima (troca instantânea). */
 .legenda-anterior, .legenda-proxima {

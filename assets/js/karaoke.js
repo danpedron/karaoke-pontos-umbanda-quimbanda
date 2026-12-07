@@ -61,47 +61,114 @@
    * linha, a linha nova (atual) cresce suavemente de 92% até o tamanho
    * final e a linha que acabou de sair do destaque (agora "anterior")
    * encolhe suavemente — só com transform (Web Animations API), na mesma
-   * tarefa em que o texto é trocado. Sem opacidade (nunca vai a 0), sem
-   * remover/recriar nós do DOM (os 3 <p> são sempre os mesmos), sem
-   * reflow forçado: o texto nunca some da tela, só muda de tamanho.
-   * A imagem NÃO é tocada: o slideshow vive em camada própria dentro do
-   * palco (figure.slideshow) e a legenda é uma camada separada por cima
-   * — animar transform só nas linhas da legenda não recalcula, não
-   * repinta e não recarrega a imagem. Sem movimento reduzido no sistema
-   * e sem acumular animações em linhas curtas seguidas. */
+   * tarefa em que o texto é trocado. A duração é calculada pelo intervalo
+   * até a próxima linha (70% do intervalo, piso 600 ms, teto 2,5 s), com
+   * uma deriva lenta cobrindo o restante do intervalo — a letra desliza
+   * durante o intervalo inteiro, em vez de um zoom rápido e espera parada.
+   * Sem opacidade (nunca vai a 0), sem remover/recriar nós do DOM (os 3
+   * <p> são sempre os mesmos), sem reflow forçado: o texto nunca some da
+   * tela, só muda de tamanho. A imagem NÃO é tocada: o slideshow vive em
+   * camada própria dentro do palco (figure.slideshow) e a legenda é uma
+   * camada separada por cima. Sem movimento reduzido no sistema e sem
+   * acumular animações em linhas curtas seguidas (a anterior é cancelada). */
   var movimentoReduzido = !!(window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var ultimaAnimacaoLegenda = 0;
-  function animarZoomLegenda(animar) {
-    if (!legendaEl || !animar || movimentoReduzido) return;
+  /* Duração da animação calculada pelo intervalo entre linhas: a troca
+   * não é mais um zoom fixo de 450 ms seguido de espera parada — a letra
+   * desliza/cresce durante boa parte do intervalo até a próxima linha.
+   * intervalo = tempo da próxima linha - tempo da linha atual.
+   * duração = 70% do intervalo, com piso de 600 ms e teto de 2,5 s.
+   * Ex.: intervalo 1 s -> 700 ms; 3 s -> 2,1 s; 5 s -> 2,5 s (teto).
+   * Linhas muito curtas (< 600 ms de intervalo) animam em 70% do próprio
+   * intervalo (mín. 180 ms) e cancelam a animação anterior, sem acumular.
+   * Última linha: intervalo até o fim do áudio; sem duração conhecida,
+   * usa o intervalo anterior ou 3 s. Sem opacidade (nunca vai a 0), sem
+   * remover/recriar nós do DOM (os 3 <p> são sempre os mesmos), sem
+   * reflow forçado, e a imagem nunca é tocada (camada separada). */
+  var animacoesLegenda = []; /* animações correntes da legenda (p/ cancelar/pausar) */
+  function cancelarAnimacoesLegenda() {
+    animacoesLegenda.forEach(function (a) { try { a.cancel(); } catch (e) {} });
+    animacoesLegenda = [];
+  }
+  function pausarAnimacoesLegenda() {
+    animacoesLegenda.forEach(function (a) { try { a.pause(); } catch (e) {} });
+  }
+  function retomarAnimacoesLegenda() {
+    animacoesLegenda.forEach(function (a) { try { a.play(); } catch (e) {} });
+  }
+  function proximoTempoLinha(idx) {
+    for (var j = idx + 1; j < linhas.length; j++) {
+      if (linhas[j].tempo !== null) return linhas[j].tempo;
+    }
+    return null;
+  }
+  function intervaloLinhaSeg(idx) {
+    if (idx < 0 || !linhas[idx] || linhas[idx].tempo === null) return null;
+    var t0 = linhas[idx].tempo;
+    var t1 = proximoTempoLinha(idx);
+    if (t1 !== null && t1 > t0) return t1 - t0;
+    if (audio && isFinite(audio.duration) && audio.duration > t0) return audio.duration - t0;
+    for (var j = idx - 1; j >= 0; j--) {
+      var a = linhas[j].tempo;
+      var b = linhas[j + 1] ? linhas[j + 1].tempo : null;
+      if (a !== null && b !== null && b > a) return b - a;
+    }
+    return 3;
+  }
+  function duracaoAnimacaoLegenda(idx) {
+    var intervaloMs = (intervaloLinhaSeg(idx) || 3) * 1000;
+    if (!isFinite(intervaloMs) || intervaloMs <= 0) intervaloMs = 3000;
+    if (intervaloMs < 600) return Math.max(180, Math.round(intervaloMs * 0.7));
+    return Math.min(2500, Math.max(600, Math.round(intervaloMs * 0.7)));
+  }
+  function animarLegenda(animar, idx) {
+    if (!legendaEl || !animar || movimentoReduzido || idx < 0) { cancelarAnimacoesLegenda(); return; }
     /* Navegador antigo sem Web Animations API: troca sem animar — e sem
      * piscar, já que não há fade para opacity 0. */
     if (typeof legendaAtualEl.animate !== 'function') return;
-    var agora = Date.now();
-    if (agora - ultimaAnimacaoLegenda < 180) return;
-    ultimaAnimacaoLegenda = agora;
-    var easing = 'cubic-bezier(0.22, 0.9, 0.3, 1)';
-    /* Linha nova: zoom-in — cresce de 92% até o tamanho final, com um
-     * leve subir. Origem embaixo, no centro (CSS), como legenda de filme. */
-    legendaAtualEl.animate(
+    cancelarAnimacoesLegenda();
+    var duracao = duracaoAnimacaoLegenda(idx);
+    var intervaloMs = (intervaloLinhaSeg(idx) || 3) * 1000;
+    /* Easing suave e espalhado (não concentrado no início): o movimento
+     * fica visível durante toda a animação, não só nos primeiros milissegundos. */
+    var easing = 'cubic-bezier(0.25, 0.6, 0.3, 1)';
+    /* Linha nova: zoom-in + subida contínua — cresce de 92% até o tamanho
+     * final e continua subindo devagar até o fim da animação, em vez de
+     * um zoom rápido seguido de espera parada. Origem embaixo, no centro. */
+    animacoesLegenda.push(legendaAtualEl.animate(
       [
-        { transform: 'scale(0.92) translateY(0.35em)' },
-        { transform: 'scale(1) translateY(0)' }
+        { transform: 'scale(0.92) translateY(0.45em)' },
+        { transform: 'scale(1) translateY(0)' },
+        { transform: 'scale(1.015) translateY(-0.12em)' }
       ],
-      { duration: 450, easing: easing }
-    );
-    /* Linha que saiu do destaque: zoom-out — encolhe suavemente do
-     * tamanho que tinha até o tamanho apagado de "anterior". Só anima
-     * quando há texto (na 1ª linha não há anterior). */
+      { duration: duracao, easing: easing }
+    ));
+    /* Linha que saiu do destaque: zoom-out suave, na mesma duração. Só
+     * anima quando há texto (na 1ª linha não há anterior). */
     if (legendaAnteriorEl && legendaAnteriorEl.textContent
       && typeof legendaAnteriorEl.animate === 'function') {
-      legendaAnteriorEl.animate(
+      animacoesLegenda.push(legendaAnteriorEl.animate(
         [
-          { transform: 'scale(1.18) translateY(-0.1em)' },
+          { transform: 'scale(1.15) translateY(-0.08em)' },
           { transform: 'scale(1) translateY(0)' }
         ],
-        { duration: 450, easing: easing }
-      );
+        { duration: duracao, easing: easing }
+      ));
+    }
+    /* Deriva lenta da linha atual até a próxima troca: cobre o restante
+     * do intervalo (quando sobram mais de 400 ms), para o movimento não
+     * parar no meio do intervalo. Começa exatamente onde o zoom termina.
+     * Teto de 8 s: na última linha o intervalo vai até o fim do áudio e
+     * a deriva não precisa durar o resto da música. */
+    var restante = Math.min(intervaloMs - duracao, 8000);
+    if (restante > 400) {
+      animacoesLegenda.push(legendaAtualEl.animate(
+        [
+          { transform: 'scale(1.015) translateY(-0.12em)' },
+          { transform: 'scale(1.02) translateY(-0.28em)' }
+        ],
+        { duration: restante, delay: duracao, easing: 'linear' }
+      ));
     }
   }
   var linhas = (K.linhas || []).map(function (l) {
@@ -127,7 +194,7 @@
     legendaProximaEl.textContent = proxima;
     legendaAnteriorEl.setAttribute('aria-hidden', anterior ? 'false' : 'true');
     legendaProximaEl.setAttribute('aria-hidden', proxima ? 'false' : 'true');
-    animarZoomLegenda(animar);
+    animarLegenda(animar, idx);
   }
   var arrastandoBarra = false;
 
@@ -178,6 +245,7 @@
     audio.addEventListener('play', function () {
       btnPlay.textContent = '⏸ Pausar';
       sincronizarPalcoPlay();
+      retomarAnimacoesLegenda(); /* a letra volta a deslizar junto com o áudio */
       if (audio.currentTime < 1) { notaExibida = false; micUsadoNestaExecucao = false; esconderNotaOverlay(); }
       if (window.KaraokePlayer) window.KaraokePlayer.pause();
       registrarPlay();
@@ -185,6 +253,7 @@
     audio.addEventListener('pause', function () {
       btnPlay.textContent = '▶ Tocar';
       sincronizarPalcoPlay();
+      pausarAnimacoesLegenda(); /* pausa o deslize junto com o áudio */
     });
     audio.addEventListener('ended', function () {
       btnPlay.textContent = '▶ Tocar';
