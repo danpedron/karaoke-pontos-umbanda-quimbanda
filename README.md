@@ -41,6 +41,10 @@ entidade, avaliação pelo microfone e uso offline.
   (microfone, notas, favoritos e downloads) exige conta.
 - **Editor de sincronismo** — ferramenta própria para marcar o tempo de cada
   linha da letra sobre o áudio e exportar o arquivo do ponto.
+- **Biblioteca de imagens** — o admin envia imagens (JPG/PNG/WebP) e vincula
+  a mesma imagem a vários pontos, na ordem do slideshow de cada um; sem
+  imagem vinculada, o karaokê usa a arte da entidade. Detalhes em
+  `docs/BIBLIOTECA-IMAGENS.md`.
 
 ## Acervo inicial
 

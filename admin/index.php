@@ -121,16 +121,68 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
         }
+
+        if ($acao === 'vincular_imagens') {
+            $id = (int) ($_POST['id'] ?? 0);
+            if ($id <= 0 || buscar_ponto($id) === null) {
+                $erros[] = 'Ponto não encontrado.';
+            } else {
+                // IDs marcados, na ordem do formulário; a ordem do slideshow
+                // vem do campo numérico (vazio = posição na lista marcada).
+                $selecionadas = [];
+                foreach ((array) ($_POST['imagens'] ?? []) as $img_id) {
+                    $img_id = (int) $img_id;
+                    if ($img_id > 0 && !in_array($img_id, $selecionadas, true)) {
+                        $selecionadas[] = $img_id;
+                    }
+                }
+                $ordens = (array) ($_POST['ordem'] ?? []);
+                $stmt = db()->prepare('SELECT id FROM imagens WHERE id = ?');
+                $validas = [];
+                foreach ($selecionadas as $img_id) {
+                    $stmt->execute([$img_id]);
+                    if ($stmt->fetch()) {
+                        $validas[] = $img_id;
+                    }
+                }
+                db()->beginTransaction();
+                $stmt = db()->prepare('DELETE FROM ponto_imagem WHERE ponto_id = ?');
+                $stmt->execute([$id]);
+                $stmt = db()->prepare(
+                    'INSERT INTO ponto_imagem (ponto_id, imagem_id, ordem) VALUES (?, ?, ?)'
+                );
+                foreach ($validas as $pos => $img_id) {
+                    $ordem = $ordens[(string) $img_id] ?? $ordens[$img_id] ?? '';
+                    $ordem = $ordem === '' ? $pos : max(0, (int) $ordem);
+                    $stmt->execute([$id, $img_id, $ordem]);
+                }
+                db()->commit();
+                $mensagens[] = 'Imagens do ponto #' . $id . ' atualizadas ('
+                    . count($validas) . ' vinculada(s)). '
+                    . (count($validas) === 0
+                        ? 'Sem imagens vinculadas, o karaokê usa a arte da entidade.'
+                        : 'O slideshow passa a usar essas imagens, na ordem definida.');
+            }
+        }
     }
 }
 
 $pontos = db()->query('SELECT * FROM pontos ORDER BY id')->fetchAll();
 
-pagina_topo('Admin — Acervo', $user);
+// Biblioteca de imagens (para o seletor de cada ponto) e vínculos atuais.
+$imagens_bib = db()->query('SELECT * FROM imagens ORDER BY entidade, titulo, id')->fetchAll();
+$vinculadas_por_ponto = [];
+foreach ($pontos as $p) {
+    $vinculadas_por_ponto[(int) $p['id']] = imagens_do_ponto((int) $p['id']);
+}
+
+pagina_topo('Admin — Acervo', $user, [
+    '<link rel="stylesheet" href="' . e(u('assets/css/biblioteca.css')) . '?v=' . e(APP_VERSAO) . '">',
+]);
 ?>
 
 <h1>Administração do acervo</h1>
-<p class="subtitulo">Aqui você cria e edita pontos, envia o MP3 e a letra sincronizada (.ponto) e publica ou despublica. Pontos "ocultos" somem do catálogo público.</p>
+<p class="subtitulo">Aqui você cria e edita pontos, envia o MP3 e a letra sincronizada (.ponto) e publica ou despublica. Pontos "ocultos" somem do catálogo público. As imagens do karaokê ficam na <a href="<?= e(u('admin/imagens.php')) ?>">Biblioteca de imagens</a> — a mesma imagem pode ser usada em vários pontos.</p>
 
 <?php foreach ($mensagens as $m): ?><p class="alerta-ok" role="status"><?= e($m) ?></p><?php endforeach; ?>
 <?php foreach ($erros as $erro): ?><p class="alerta-erro" role="alert"><?= e($erro) ?></p><?php endforeach; ?>
@@ -218,6 +270,72 @@ pagina_topo('Admin — Acervo', $user);
             <button type="submit" class="botao botao-perigo">Excluir</button>
           </form>
         </div>
+
+        <?php
+          // Imagens do slideshow: vinculadas (marcadas, com a ordem atual),
+          // sugestões da mesma entidade e as demais da biblioteca. A mesma
+          // imagem pode ser vinculada a vários pontos — só o vínculo muda.
+          $vinculadas = $vinculadas_por_ponto[(int) $p['id']] ?? [];
+          $ordem_atual = [];
+          foreach ($vinculadas as $v) { $ordem_atual[(int) $v['id']] = (int) ($v['ordem'] ?? 0); }
+          $ids_vinculados = array_keys($ordem_atual);
+          $sugestoes = array_values(array_filter(
+              $imagens_bib,
+              static fn ($img) => !in_array((int) $img['id'], $ids_vinculados, true)
+                  && (string) $img['entidade'] === (string) $p['entidade']
+          ));
+          $outras = array_values(array_filter(
+              $imagens_bib,
+              static fn ($img) => !in_array((int) $img['id'], $ids_vinculados, true)
+                  && (string) $img['entidade'] !== (string) $p['entidade']
+          ));
+          $grupos_picker = [
+              ['rotulo' => 'Neste ponto (slideshow, na ordem)', 'itens' => $vinculadas, 'vinculado' => true],
+              ['rotulo' => 'Sugestões — mesma entidade (' . (string) $p['entidade'] . ')', 'itens' => $sugestoes, 'vinculado' => false],
+              ['rotulo' => 'Outras imagens da biblioteca', 'itens' => $outras, 'vinculado' => false],
+          ];
+        ?>
+        <section class="img-picker" aria-label="Imagens do slideshow do ponto #<?= (int) $p['id'] ?>">
+          <h3>Imagens do slideshow</h3>
+          <?php if ($imagens_bib === []): ?>
+            <p class="vazio">Nenhuma imagem na biblioteca ainda. Envie uma em
+              <a href="<?= e(u('admin/imagens.php')) ?>">Biblioteca de imagens</a> e volte aqui para vincular.
+              Sem imagem vinculada, o karaokê usa a arte da entidade.</p>
+          <?php else: ?>
+            <p class="subtitulo">Marque as imagens deste ponto e defina a ordem do slideshow (0 = primeira). Uma imagem pode estar em vários pontos — desmarcar aqui só tira o vínculo deste ponto, sem apagar o arquivo.</p>
+            <form method="post" action="<?= e(u('admin/index.php')) ?>">
+              <?= csrf_field() ?>
+              <input type="hidden" name="acao" value="vincular_imagens">
+              <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
+              <?php foreach ($grupos_picker as $grupo): ?>
+                <?php if ($grupo['itens'] === []) { continue; } ?>
+                <div class="img-picker-grupo">
+                  <p><?= e($grupo['rotulo']) ?> (<?= count($grupo['itens']) ?>)</p>
+                  <div class="img-picker-grade">
+                    <?php foreach ($grupo['itens'] as $img): ?>
+                      <?php
+                        $img_id = (int) $img['id'];
+                        $marcado = in_array($img_id, $ids_vinculados, true);
+                        $previa = !empty($img['miniatura']) ? imagem_url((string) $img['miniatura']) : imagem_url((string) $img['arquivo']);
+                      ?>
+                      <label class="img-picker-item">
+                        <input type="checkbox" name="imagens[]" value="<?= $img_id ?>"<?= $marcado ? ' checked' : '' ?>>
+                        <img src="<?= e($previa) ?>" alt="<?= e((string) $img['titulo']) ?>" loading="lazy">
+                        <strong><?= e((string) $img['titulo']) ?></strong>
+                        <span class="img-picker-ordem">Ordem
+                          <input type="number" name="ordem[<?= $img_id ?>]" min="0" step="1"
+                                 value="<?= $marcado ? (int) $ordem_atual[$img_id] : '' ?>" placeholder="0">
+                        </span>
+                        <?php if ($marcado): ?><span class="img-picker-vinculadas">✓ vinculada</span><?php endif; ?>
+                      </label>
+                    <?php endforeach; ?>
+                  </div>
+                </div>
+              <?php endforeach; ?>
+              <button type="submit" class="botao botao-secundario">Salvar imagens do ponto</button>
+            </form>
+          <?php endif; ?>
+        </section>
       </article>
     <?php endforeach; ?>
   <?php endif; ?>

@@ -72,3 +72,104 @@ function ponto_nome_ponto(int $ponto_id): string
 {
     return 'ponto-' . $ponto_id . '.ponto';
 }
+
+// --- Imagens da biblioteca --------------------------------------------------
+// JPG/PNG/WebP, até IMAGEM_MAX_BYTES. O arquivo recebe nome único
+// (img-<aleatório>.<ext>) — o nome enviado pelo navegador nunca é usado no
+// disco — e pode ser vinculado a vários pontos sem duplicar o arquivo.
+
+/** Extensões de imagem aceitas na biblioteca. */
+function imagem_extensoes_permitidas(): array
+{
+    return ['jpg', 'jpeg', 'png', 'webp'];
+}
+
+/** Nome de arquivo único para uma imagem enviada. */
+function imagem_nome_arquivo(string $ext): string
+{
+    return 'img-' . bin2hex(random_bytes(8)) . '.' . $ext;
+}
+
+/** Valida e move uma imagem enviada para o destino. Erro ou null. */
+function imagem_validar_e_mover(array $file, int $max_bytes, string $destino): ?string
+{
+    if (!isset($file['error']) || $file['error'] === UPLOAD_ERR_NO_FILE) {
+        return 'Nenhum arquivo enviado.';
+    }
+    if ($file['error'] !== UPLOAD_ERR_OK) {
+        return 'Falha no envio do arquivo (código ' . (int) $file['error'] . ').';
+    }
+    if (($file['size'] ?? 0) > $max_bytes) {
+        return 'Arquivo maior que o limite permitido.';
+    }
+    $ext = mb_strtolower(pathinfo((string) ($file['name'] ?? ''), PATHINFO_EXTENSION), 'UTF-8');
+    if (!in_array($ext, imagem_extensoes_permitidas(), true)) {
+        return 'Extensão não permitida. Permitidas: ' . implode(', ', imagem_extensoes_permitidas()) . '.';
+    }
+    // Checagem de conteúdo: tem que ser imagem de verdade (evita arquivo
+    // disfarçado com extensão de imagem).
+    $info = @getimagesize((string) $file['tmp_name']);
+    if ($info === false || !in_array($info['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        return 'O arquivo não parece ser uma imagem JPG, PNG ou WebP válida.';
+    }
+    $dir = dirname($destino);
+    if (!is_dir($dir) && !mkdir($dir, 0775, true)) {
+        return 'Não foi possível criar o diretório de destino.';
+    }
+    if (!move_uploaded_file((string) $file['tmp_name'], $destino)) {
+        return 'Não foi possível salvar o arquivo enviado.';
+    }
+    chmod($destino, 0664);
+    return null;
+}
+
+/** Cria uma miniatura (lado maior de até $max_lado px) com GD, se disponível.
+ * Devolve true quando a miniatura foi criada; false usa-se o original. */
+function imagem_criar_miniatura(string $origem, string $destino, int $max_lado = 320): bool
+{
+    if (!function_exists('imagecreatetruecolor')) {
+        return false;
+    }
+    $info = @getimagesize($origem);
+    if ($info === false) {
+        return false;
+    }
+    [$largura, $altura, $tipo] = $info;
+    if ($largura <= 0 || $altura <= 0) {
+        return false;
+    }
+    $origem_img = match ($tipo) {
+        IMAGETYPE_JPEG => function_exists('imagecreatefromjpeg') ? @imagecreatefromjpeg($origem) : false,
+        IMAGETYPE_PNG => function_exists('imagecreatefrompng') ? @imagecreatefrompng($origem) : false,
+        IMAGETYPE_WEBP => function_exists('imagecreatefromwebp') ? @imagecreatefromwebp($origem) : false,
+        default => false,
+    };
+    if ($origem_img === false) {
+        return false;
+    }
+    $escala = min(1.0, $max_lado / max($largura, $altura));
+    $nova_largura = max(1, (int) round($largura * $escala));
+    $nova_altura = max(1, (int) round($altura * $escala));
+    $mini = imagecreatetruecolor($nova_largura, $nova_altura);
+    if ($mini === false) {
+        imagedestroy($origem_img);
+        return false;
+    }
+    if ($tipo === IMAGETYPE_PNG || $tipo === IMAGETYPE_WEBP) {
+        imagealphablending($mini, false);
+        imagesavealpha($mini, true);
+    }
+    imagecopyresampled($mini, $origem_img, 0, 0, 0, 0, $nova_largura, $nova_altura, $largura, $altura);
+    $ok = match ($tipo) {
+        IMAGETYPE_JPEG => imagejpeg($mini, $destino, 82),
+        IMAGETYPE_PNG => imagepng($mini, $destino),
+        IMAGETYPE_WEBP => function_exists('imagewebp') ? imagewebp($mini, $destino, 82) : false,
+        default => false,
+    };
+    imagedestroy($mini);
+    imagedestroy($origem_img);
+    if ($ok) {
+        chmod($destino, 0664);
+    }
+    return (bool) $ok;
+}

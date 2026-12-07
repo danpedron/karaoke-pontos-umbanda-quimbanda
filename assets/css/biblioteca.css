@@ -1,0 +1,77 @@
+/* biblioteca.css — Biblioteca de imagens do karaokê (admin).
+ * Grade de imagens com prévia, e seletor de imagens na edição do ponto.
+ * Usa as mesmas variáveis do tema escuro de style.css. */
+
+.bib-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1em;
+  margin: 1em 0;
+}
+.bib-item {
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.6em;
+  display: grid;
+  gap: 0.5em;
+  align-content: start;
+}
+.bib-thumb {
+  display: block;
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  border-radius: var(--raio);
+  background: var(--fundo-3);
+}
+.bib-meta {
+  display: grid;
+  gap: 0.2em;
+  color: var(--texto-fraco);
+  font-size: 0.9rem;
+}
+.bib-meta strong { color: var(--texto); }
+
+/* Seletor de imagens na edição do ponto (admin/index.php). */
+.img-picker-grupo { margin: 0.8em 0; }
+.img-picker-grupo > p {
+  margin: 0.4em 0;
+  color: var(--texto-fraco);
+  font-weight: bold;
+}
+.img-picker-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.7em;
+}
+.img-picker-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4em 0.6em;
+  align-items: start;
+  background: var(--fundo-2);
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  padding: 0.5em;
+  cursor: pointer;
+}
+.img-picker-item:has(input:checked) { border-color: var(--dourado); }
+.img-picker-item img {
+  grid-row: span 2;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--raio);
+  background: var(--fundo-3);
+}
+.img-picker-item strong { font-size: 0.9rem; }
+.img-picker-item .img-picker-ordem {
+  display: flex;
+  gap: 0.3em;
+  align-items: center;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+.img-picker-item .img-picker-ordem input { width: 3.5em; }
+.img-picker-vinculadas { color: var(--verde); font-size: 0.85rem; }

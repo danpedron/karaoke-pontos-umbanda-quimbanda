@@ -58,10 +58,13 @@ define('APP_NAME', $app_name);
  * Service Worker. SUBA JUNTO COM VERSAO_CACHE (sw.js) a cada deploy que
  * mudar CSS ou JS — sem isso o navegador continua servindo os arquivos
  * velhos do cache (foi o que quebrou a legenda do karaokê em 07/12/2026). */
-define('APP_VERSAO', '5');
+define('APP_VERSAO', '6');
 define('UPLOAD_MAX_MB', (int) $upload_max_mb);
 define('AUDIO_DIR', __DIR__ . '/../data/audio');
 define('PONTO_DIR', __DIR__ . '/../data/pontos');
+define('IMAGENS_DIR', __DIR__ . '/../data/imagens');
+/** Tamanho máximo de uma imagem da biblioteca (5 MB). */
+define('IMAGEM_MAX_BYTES', 5 * 1024 * 1024);
 
 /** Monta uma URL interna respeitando o BASE_PATH. Ex.: u('ponto.php?id=3'). */
 function u(string $path): string
@@ -255,4 +258,86 @@ function buscar_ponto(int $id): ?array
     $stmt->execute([$id]);
     $ponto = $stmt->fetch();
     return $ponto ?: null;
+}
+
+// --- Biblioteca de imagens -------------------------------------------------
+// Uma imagem pode ser usada em vários pontos e um ponto pode ter várias
+// imagens (slideshow): o vínculo vive em ponto_imagem, com a ordem. O
+// arquivo é guardado uma só vez em data/imagens/ e reutilizado por vínculo.
+
+/** URL pública de um arquivo da biblioteca de imagens. */
+function imagem_url(string $arquivo): string
+{
+    return u('data/imagens/' . rawurlencode(basename($arquivo)));
+}
+
+/** Imagens vinculadas a um ponto, na ordem do slideshow.
+ * Cada item traz id, arquivo, miniatura, titulo, entidade, url e thumb_url.
+ * Devolve [] se o ponto não tem imagens ou se a tabela ainda não existe
+ * (migração 002 ainda não aplicada — o fallback do karaokê assume). */
+function imagens_do_ponto(int $ponto_id): array
+{
+    try {
+        $stmt = db()->prepare(
+            'SELECT i.id, i.arquivo, i.miniatura, i.titulo, i.entidade, i.criado_em, pi.ordem
+             FROM ponto_imagem pi JOIN imagens i ON i.id = pi.imagem_id
+             WHERE pi.ponto_id = ? ORDER BY pi.ordem ASC, i.id ASC'
+        );
+        $stmt->execute([$ponto_id]);
+        $lista = $stmt->fetchAll();
+    } catch (PDOException $e) {
+        return [];
+    }
+    foreach ($lista as &$img) {
+        $img['url'] = imagem_url((string) $img['arquivo']);
+        $img['thumb_url'] = !empty($img['miniatura'])
+            ? imagem_url((string) $img['miniatura']) : $img['url'];
+    }
+    unset($img);
+    return $lista;
+}
+
+/** URLs do slideshow de um ponto: as vinculadas, na ordem definida no admin;
+ * se o ponto não tem imagem vinculada, o fallback atual (SVG da entidade). */
+function imagens_urls_do_ponto(int $ponto_id, string $entidade): array
+{
+    $vinculadas = imagens_do_ponto($ponto_id);
+    if ($vinculadas !== []) {
+        return array_column($vinculadas, 'url');
+    }
+    $slug = entidade_slug($entidade);
+    return [
+        u('assets/img/entidades/' . $slug . '.svg'),
+        u('assets/img/entidades/' . $slug . '-fundo.svg'),
+    ];
+}
+
+/** Primeira imagem vinculada de cada ponto (para as capas dos cards).
+ * Devolve mapa ponto_id => URL. Pontos sem imagem não entram no mapa. */
+function primeiras_imagens_pontos(array $ponto_ids): array
+{
+    $ponto_ids = array_values(array_unique(array_map('intval', $ponto_ids)));
+    if ($ponto_ids === []) {
+        return [];
+    }
+    try {
+        $placeholders = implode(',', array_fill(0, count($ponto_ids), '?'));
+        $stmt = db()->prepare(
+            "SELECT pi.ponto_id, i.arquivo FROM ponto_imagem pi
+             JOIN imagens i ON i.id = pi.imagem_id
+             WHERE pi.ponto_id IN ($placeholders)
+             ORDER BY pi.ponto_id, pi.ordem ASC, i.id ASC"
+        );
+        $stmt->execute($ponto_ids);
+        $mapa = [];
+        foreach ($stmt->fetchAll() as $row) {
+            $pid = (int) $row['ponto_id'];
+            if (!isset($mapa[$pid])) {
+                $mapa[$pid] = imagem_url((string) $row['arquivo']);
+            }
+        }
+        return $mapa;
+    } catch (PDOException $e) {
+        return [];
+    }
 }

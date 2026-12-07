@@ -36,11 +36,9 @@ $tem_letra = $linhas !== [];
 $audio_url = $tem_audio
     ? u('data/audio/' . rawurlencode(basename((string) $ponto['audio_arquivo'])))
     : null;
-$slug = entidade_slug((string) $ponto['entidade']);
-$imagens = [
-    u('assets/img/entidades/' . $slug . '.svg'),
-    u('assets/img/entidades/' . $slug . '-fundo.svg'),
-];
+// Slideshow: imagens vinculadas na biblioteca, na ordem definida no admin.
+// Sem imagem vinculada, o fallback é a arte da entidade (SVG local).
+$imagens = imagens_urls_do_ponto($id, (string) $ponto['entidade']);
 
 // Favorito atual (só logado).
 $eh_favorito = false;
@@ -96,7 +94,7 @@ pagina_topo((string) $ponto['titulo'], $user, [], 'sem-player');
   <div class="karaoke-palco" id="karaoke-palco">
     <figure class="slideshow" aria-label="Imagens da linha de <?= e((string) $ponto['entidade']) ?>">
       <img id="slide-a" src="<?= e($imagens[0]) ?>" alt="Arte da linha de <?= e((string) $ponto['entidade']) ?>">
-      <img id="slide-b" src="<?= e($imagens[1]) ?>" alt="" aria-hidden="true" class="slide-oculto">
+      <img id="slide-b" src="<?= e($imagens[1] ?? $imagens[0]) ?>" alt="" aria-hidden="true" class="slide-oculto">
     </figure>
 
     <div class="legenda" id="legenda" aria-label="Letra do ponto" aria-live="polite">

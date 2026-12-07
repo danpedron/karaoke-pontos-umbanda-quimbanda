@@ -53,6 +53,9 @@ $cantores = db()->query(
      LIMIT 10'
 )->fetchAll();
 
+// --- Capas: primeira imagem vinculada de cada ponto (biblioteca) ---
+$capas = primeiras_imagens_pontos(array_column($todos, 'id'));
+
 // --- Favoritos do usuário logado ---
 $favoritos = [];
 if ($user !== null && $todos !== []) {
@@ -96,19 +99,23 @@ function texto_plays(int $n): string
     return $n === 1 ? '1 execução' : $n . ' execuções';
 }
 
-/** Card de ponto no estilo Spotify (capa, botão de play, título, entidade). */
-function spot_card(array $ponto, ?array $user, array $favoritos): void
+/** Card de ponto no estilo Spotify (capa, botão de play, título, entidade).
+ * $capas: mapa ponto_id => URL da primeira imagem vinculada na biblioteca;
+ * sem imagem vinculada, a capa é a arte da entidade. */
+function spot_card(array $ponto, ?array $user, array $favoritos, array $capas = []): void
 {
     $tem_audio = !empty($ponto['audio_arquivo']);
     $tem_letra = !empty($ponto['ponto_arquivo']);
     $slug = entidade_slug((string) $ponto['entidade']);
+    $capa = $capas[(int) $ponto['id']]
+        ?? u('assets/img/entidades/' . $slug . '.svg');
     $eh_favorito = in_array((int) $ponto['id'], $favoritos, true);
     $plays = (int) ($ponto['plays'] ?? 0);
     ?>
     <article class="spot-card">
       <div class="spot-capa">
         <a href="<?= e(u('ponto.php?id=' . (int) $ponto['id'])) ?>" tabindex="-1">
-          <img src="<?= e(u('assets/img/entidades/' . $slug . '.svg')) ?>" alt="Arte da linha de <?= e((string) $ponto['entidade']) ?>" loading="lazy">
+          <img src="<?= e($capa) ?>" alt="Arte da linha de <?= e((string) $ponto['entidade']) ?>" loading="lazy">
         </a>
         <button type="button" class="spot-play" data-play-id="<?= (int) $ponto['id'] ?>"
                 aria-label="Tocar <?= e((string) $ponto['titulo']) ?>" <?= $tem_audio ? '' : 'disabled' ?>>▶</button>
@@ -159,7 +166,7 @@ pagina_topo($titulo_pagina, $user);
         <p class="vazio">Você ainda não favoritou nenhum ponto. Toque no ♡ de um ponto para guardá-lo aqui.</p>
       <?php else: ?>
         <div class="grade">
-          <?php foreach ($pontos_fav as $ponto) { spot_card($ponto, $user, $favoritos); } ?>
+          <?php foreach ($pontos_fav as $ponto) { spot_card($ponto, $user, $favoritos, $capas); } ?>
         </div>
       <?php endif; ?>
     </section>
@@ -209,7 +216,7 @@ pagina_topo($titulo_pagina, $user);
     <p class="vazio">Nenhum ponto encontrado com esses filtros. <a href="<?= e(u('index.php')) ?>">Ver todo o acervo</a>.</p>
   <?php else: ?>
     <div class="grade" aria-label="Resultados da busca">
-      <?php foreach ($filtrados as $ponto) { spot_card($ponto, $user, $favoritos); } ?>
+      <?php foreach ($filtrados as $ponto) { spot_card($ponto, $user, $favoritos, $capas); } ?>
     </div>
   <?php endif; ?>
 
@@ -232,7 +239,7 @@ pagina_topo($titulo_pagina, $user);
         <div class="rank-row">
           <span class="rank-posicao"><?= $pos + 1 ?></span>
           <a class="rank-capa" href="<?= e(u('ponto.php?id=' . (int) $ponto['id'])) ?>">
-            <img src="<?= e(u('assets/img/entidades/' . $slug . '.svg')) ?>" alt="" loading="lazy">
+            <img src="<?= e($capas[(int) $ponto['id']] ?? u('assets/img/entidades/' . $slug . '.svg')) ?>" alt="" loading="lazy">
           </a>
           <div class="rank-titulo">
             <a href="<?= e(u('ponto.php?id=' . (int) $ponto['id'])) ?>"><?= e((string) $ponto['titulo']) ?></a>
@@ -283,7 +290,7 @@ pagina_topo($titulo_pagina, $user);
         <a href="<?= e(u('index.php?entidade=' . rawurlencode($ent))) ?>">Ver tudo</a>
       </div>
       <div class="fileira">
-        <?php foreach ($da_entidade as $ponto) { spot_card($ponto, $user, $favoritos); } ?>
+        <?php foreach ($da_entidade as $ponto) { spot_card($ponto, $user, $favoritos, $capas); } ?>
       </div>
     </section>
   <?php endforeach; ?>
@@ -294,7 +301,7 @@ pagina_topo($titulo_pagina, $user);
       <a href="<?= e(u('index.php?view=buscar')) ?>">Buscar</a>
     </div>
     <div class="grade">
-      <?php foreach ($todos as $ponto) { spot_card($ponto, $user, $favoritos); } ?>
+      <?php foreach ($todos as $ponto) { spot_card($ponto, $user, $favoritos, $capas); } ?>
     </div>
   </section>
 <?php endif; ?>

@@ -1,11 +1,13 @@
 # Credenciais e ambiente local (nunca versionar)
 config.php
 
-# Uploads de áudio e arquivos de pontos enviados pelo admin
+# Uploads de áudio, arquivos de pontos e imagens enviados pelo admin
 data/audio/*
 data/pontos/*
+data/imagens/*
 !data/audio/.gitkeep
 !data/pontos/.gitkeep
+!data/imagens/.gitkeep
 !data/pontos/FORMATO-EXEMPLO.ponto
 
 # Sistema

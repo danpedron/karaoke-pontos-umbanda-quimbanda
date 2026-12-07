@@ -43,10 +43,10 @@ for MIG in "$APP_DIR"/database/migrations/*.sql; do
   echo "Migration aplicada: $(basename "$MIG")"
 done
 
-# 3. Permissões dos diretórios de upload
-mkdir -p "$APP_DIR/data/audio" "$APP_DIR/data/pontos"
+# 3. Permissões dos diretórios de upload (áudio, letra e imagens)
+mkdir -p "$APP_DIR/data/audio" "$APP_DIR/data/pontos" "$APP_DIR/data/imagens"
 chown -R www-data:www-data "$APP_DIR/data"
-chmod 775 "$APP_DIR/data" "$APP_DIR/data/audio" "$APP_DIR/data/pontos"
+chmod 775 "$APP_DIR/data" "$APP_DIR/data/audio" "$APP_DIR/data/pontos" "$APP_DIR/data/imagens"
 
 # 3b. Permissões de leitura (o rsync preserva o modo 2770 do staging, que o
 # nginx/www-data não consegue atravessar — sem isto tudo dá 302 p/ /btc.html)
@@ -56,7 +56,7 @@ find "$APP_DIR" -type f -exec chmod 644 {} +
 chgrp www-data "$APP_DIR/config.php"
 chmod 640 "$APP_DIR/config.php"
 chown -R www-data:www-data "$APP_DIR/data"
-chmod 775 "$APP_DIR/data" "$APP_DIR/data/audio" "$APP_DIR/data/pontos"
+chmod 775 "$APP_DIR/data" "$APP_DIR/data/audio" "$APP_DIR/data/pontos" "$APP_DIR/data/imagens"
 
 # 4. Symlink no docroot do geekserver.dynu.net
 ln -sfn /var/www/karaoke /var/www/geekserver/karaoke

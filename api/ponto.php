@@ -33,7 +33,9 @@ if ($user !== null) {
     $favorito = (bool) $stmt->fetch();
 }
 
-$slug = entidade_slug((string) $ponto['entidade']);
+// Slideshow: imagens vinculadas na biblioteca, na ordem; sem vínculo,
+// o fallback é a arte da entidade. O player global usa imagens[0] de capa.
+$imagens = imagens_urls_do_ponto($id, (string) $ponto['entidade']);
 
 json_response([
     'id'        => (int) $ponto['id'],
@@ -48,10 +50,7 @@ json_response([
         ? u('data/audio/' . rawurlencode(basename((string) $ponto['audio_arquivo']))) : null,
     'ponto_url' => !empty($ponto['ponto_arquivo'])
         ? u('data/pontos/' . rawurlencode(basename((string) $ponto['ponto_arquivo']))) : null,
-    'imagens'   => [
-        u('assets/img/entidades/' . $slug . '.svg'),
-        u('assets/img/entidades/' . $slug . '-fundo.svg'),
-    ],
+    'imagens'   => $imagens,
     'favorito'  => $favorito,
     'linhas'    => $linhas,
 ]);

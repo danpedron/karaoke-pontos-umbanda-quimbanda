@@ -135,13 +135,14 @@ karaoke-mvp/
 ├── config.example.php   modelo do config.php (config.php não vai ao repo)
 ├── includes/            bootstrap (BASE_PATH, PDO, sessão, CSRF), parser .ponto, uploads, layout
 ├── api/                 pontos, ponto, ranking, play, favorito, nota, historico, upload, auth (JSON)
-├── admin/               gestão do acervo + setup.php (primeiro admin)
+├── admin/               gestão do acervo + setup.php (primeiro admin) + imagens.php (biblioteca de imagens)
 ├── editor/              editor de sincronismo (MP3 + TXT → .ponto)
 ├── assets/              css, js, ícones SVG, imagens das entidades (SVG locais)
 ├── data/audio/          MP3s enviados (não versionado)
 ├── data/pontos/         arquivos .ponto (não versionado, exceto o exemplo de formato)
-├── database/            schema.sql + seed.sql (11 pontos, status "aguardando") + migrations/ (ex.: plays)
-├── docs/                FORMATO-PONTO.md, EDITOR.md, INSTALACAO.md (este arquivo)
+├── data/imagens/        imagens da biblioteca (não versionado) — ver docs/BIBLIOTECA-IMAGENS.md
+├── database/            schema.sql + seed.sql (11 pontos, status "aguardando") + migrations/ (ex.: plays, imagens)
+├── docs/                FORMATO-PONTO.md, EDITOR.md, BIBLIOTECA-IMAGENS.md, INSTALACAO.md (este arquivo)
 └── deploy/              nginx-karaoke-location.conf + setup-server.sh
 ```
 

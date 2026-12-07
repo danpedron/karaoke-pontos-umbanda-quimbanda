@@ -275,11 +275,28 @@
     });
   }
 
-  /* ---------- Slideshow da entidade (alterna as 2 imagens) ---------- */
+  /* ---------- Slideshow (percorre as imagens vinculadas ao ponto) -----
+   * K.imagens traz as imagens da biblioteca na ordem definida no admin
+   * (ou as 2 artes da entidade, sem vínculo). Com 1 imagem só, fica fixa;
+   * com 2+, alterna entre os dois <img> a cada 8 s de reprodução. */
+  var slideA = $('#slide-a');
   var slideB = $('#slide-b');
-  if (slideB && audio) {
+  var slides = (K.imagens || []).slice();
+  var slideIdx = 0;
+  var slideBVisivel = false;
+  if (slideA && slideB && audio && slides.length > 1) {
     setInterval(function () {
-      if (!audio.paused) slideB.classList.toggle('slide-oculto');
+      if (audio.paused) return;
+      slideIdx = (slideIdx + 1) % slides.length;
+      var proxima = slides[slideIdx];
+      if (slideBVisivel) {
+        slideA.src = proxima;
+        slideB.classList.add('slide-oculto');
+      } else {
+        slideB.src = proxima;
+        slideB.classList.remove('slide-oculto');
+      }
+      slideBVisivel = !slideBVisivel;
     }, 8000);
   }
 
