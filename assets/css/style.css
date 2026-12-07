@@ -383,6 +383,10 @@ input[type="range"] { accent-color: var(--dourado); }
   border: 1px solid var(--borda);
   background: #000;
   aspect-ratio: 16 / 9;
+  /* A imagem (slideshow) e a legenda são camadas separadas dentro do
+   * palco: a animação de zoom da letra anima só transform nas linhas da
+   * legenda e nunca toca na imagem — sem repintar, tremer ou recarregar. */
+  isolation: isolate;
 }
 .karaoke-palco .slideshow {
   position: absolute; inset: 0;
@@ -402,12 +406,20 @@ input[type="range"] { accent-color: var(--dourado); }
   pointer-events: none;
   will-change: transform;
 }
-.legenda-linha { margin: 0.1em 0; line-height: 1.35; backface-visibility: hidden; }
+.legenda-linha {
+  margin: 0.1em 0; line-height: 1.35; backface-visibility: hidden;
+  /* Zoom a partir de baixo, no centro — a letra cresce/encolhe como
+   * legenda de filme, sem mexer no layout ao redor (só transform). */
+  transform-origin: center bottom;
+  will-change: transform;
+}
 
-/* Rolagem suave da letra, sem piscar: ao trocar de linha, o bloco da
- * legenda desliza para cima só com transform (Web Animations API, em
- * karaoke.js). NÃO animar opacidade aqui: a versão anterior ia de
+/* Zoom-in / zoom-out da letra, sem piscar: ao trocar de linha, a linha
+ * nova cresce (scale 0.92 → 1) e a que saiu do destaque encolhe
+ * (scale 1.18 → 1), só com transform via Web Animations API, em
+ * karaoke.js. NÃO animar opacidade aqui: a versão anterior ia de
  * opacity 0 → 1 e sumia com as 3 linhas a cada troca — era a piscada.
+ * A imagem de fundo não é tocada por essa animação (camada separada).
  * Sem movimento reduzido no sistema o JS nem anima (troca instantânea). */
 .legenda-anterior, .legenda-proxima {
   font-size: clamp(0.95rem, 1.8vw, 1.3rem);

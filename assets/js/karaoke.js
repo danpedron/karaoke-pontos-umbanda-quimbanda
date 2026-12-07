@@ -57,31 +57,52 @@
   var legendaAnteriorEl = $('#legenda-anterior');
   var legendaAtualEl = $('#legenda-atual');
   var legendaProximaEl = $('#legenda-proxima');
-  /* Rolagem suave, sem piscar: a cada troca de linha o bloco da legenda
-   * desliza para cima só com transform (Web Animations API), na mesma
-   * tarefa em que o texto é trocado — o navegador nunca pinta o texto
-   * novo parado na posição final antes de a animação começar.
-   * A versão anterior era a causa da piscada: a animação CSS ia de
-   * opacity 0 → 1 (as 3 linhas sumiam e voltavam a cada troca) e o JS
-   * forçava um reflow síncrono para reiniciar a animação (um quadro do
-   * texto novo parado antes do salto). Sem opacidade e sem reflow, o
-   * texto nunca some da tela, só desliza. Sem movimento reduzido no
-   * sistema e sem acumular animações em linhas curtas seguidas. */
+  /* Zoom-in / zoom-out da letra, sem piscar a imagem: a cada troca de
+   * linha, a linha nova (atual) cresce suavemente de 92% até o tamanho
+   * final e a linha que acabou de sair do destaque (agora "anterior")
+   * encolhe suavemente — só com transform (Web Animations API), na mesma
+   * tarefa em que o texto é trocado. Sem opacidade (nunca vai a 0), sem
+   * remover/recriar nós do DOM (os 3 <p> são sempre os mesmos), sem
+   * reflow forçado: o texto nunca some da tela, só muda de tamanho.
+   * A imagem NÃO é tocada: o slideshow vive em camada própria dentro do
+   * palco (figure.slideshow) e a legenda é uma camada separada por cima
+   * — animar transform só nas linhas da legenda não recalcula, não
+   * repinta e não recarrega a imagem. Sem movimento reduzido no sistema
+   * e sem acumular animações em linhas curtas seguidas. */
   var movimentoReduzido = !!(window.matchMedia
     && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  var ultimaRolagem = 0;
-  function rolarLegenda(animar) {
+  var ultimaAnimacaoLegenda = 0;
+  function animarZoomLegenda(animar) {
     if (!legendaEl || !animar || movimentoReduzido) return;
     /* Navegador antigo sem Web Animations API: troca sem animar — e sem
      * piscar, já que não há fade para opacity 0. */
-    if (typeof legendaEl.animate !== 'function') return;
+    if (typeof legendaAtualEl.animate !== 'function') return;
     var agora = Date.now();
-    if (agora - ultimaRolagem < 180) return;
-    ultimaRolagem = agora;
-    legendaEl.animate(
-      [{ transform: 'translateY(0.45em)' }, { transform: 'translateY(0)' }],
-      { duration: 450, easing: 'ease-out' }
+    if (agora - ultimaAnimacaoLegenda < 180) return;
+    ultimaAnimacaoLegenda = agora;
+    var easing = 'cubic-bezier(0.22, 0.9, 0.3, 1)';
+    /* Linha nova: zoom-in — cresce de 92% até o tamanho final, com um
+     * leve subir. Origem embaixo, no centro (CSS), como legenda de filme. */
+    legendaAtualEl.animate(
+      [
+        { transform: 'scale(0.92) translateY(0.35em)' },
+        { transform: 'scale(1) translateY(0)' }
+      ],
+      { duration: 450, easing: easing }
     );
+    /* Linha que saiu do destaque: zoom-out — encolhe suavemente do
+     * tamanho que tinha até o tamanho apagado de "anterior". Só anima
+     * quando há texto (na 1ª linha não há anterior). */
+    if (legendaAnteriorEl && legendaAnteriorEl.textContent
+      && typeof legendaAnteriorEl.animate === 'function') {
+      legendaAnteriorEl.animate(
+        [
+          { transform: 'scale(1.18) translateY(-0.1em)' },
+          { transform: 'scale(1) translateY(0)' }
+        ],
+        { duration: 450, easing: easing }
+      );
+    }
   }
   var linhas = (K.linhas || []).map(function (l) {
     return { tempo: (l.tempo === null || l.tempo === undefined) ? null : parseFloat(l.tempo), texto: String(l.texto || '') };
@@ -106,7 +127,7 @@
     legendaProximaEl.textContent = proxima;
     legendaAnteriorEl.setAttribute('aria-hidden', anterior ? 'false' : 'true');
     legendaProximaEl.setAttribute('aria-hidden', proxima ? 'false' : 'true');
-    rolarLegenda(animar);
+    animarZoomLegenda(animar);
   }
   var arrastandoBarra = false;
 
