@@ -97,6 +97,21 @@
     return true;
   }
 
+  /* Duas linhas com o MESMO tempo quase sempre são erro de marcação (foi
+   * o que aconteceu no ponto 1: 20 linhas marcadas em 01:38.96, o fim do
+   * áudio — elas nunca aparecem direito na legenda). */
+  function temposDuplicados() {
+    var vistos = {};
+    for (var i = 0; i < linhas.length; i++) {
+      var t = linhas[i].tempo;
+      if (t === null || t === undefined) continue;
+      var chave = String(Math.round(t * 100));
+      if (vistos[chave]) return true;
+      vistos[chave] = true;
+    }
+    return false;
+  }
+
   /* ---------- Carregar letra ---------- */
   var inputTxt = $('#input-txt');
   if (inputTxt) {
@@ -225,6 +240,9 @@
       if (!temposEmOrdem()) {
         statusEl.textContent = 'Atenção: há tempos fora de ordem. Corrija antes de salvar (a exportação continua).';
       }
+      if (temposDuplicados()) {
+        statusEl.textContent = 'Atenção: há linhas com o MESMO tempo. Corrija antes de salvar (a exportação continua) — linhas com tempo igual não aparecem direito na legenda.';
+      }
       var blob = new Blob([gerarConteudo()], { type: 'text/plain;charset=utf-8' });
       var a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
@@ -248,6 +266,10 @@
       }
       if (!temposEmOrdem()) {
         statusEl.textContent = 'Há tempos fora de ordem. Corrija antes de salvar.';
+        return;
+      }
+      if (temposDuplicados()) {
+        statusEl.textContent = 'Há linhas com o MESMO tempo. Corrija antes de salvar — linhas com tempo igual não aparecem direito na legenda (ex.: várias linhas marcadas no fim do áudio).';
         return;
       }
       btnSalvar.disabled = true;

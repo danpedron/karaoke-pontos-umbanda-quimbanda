@@ -10,8 +10,10 @@
 
 declare(strict_types=1);
 
-/** Abre o documento HTML, o menu lateral e o conteúdo principal. */
-function pagina_topo(string $titulo, ?array $user = null, array $head_extra = []): void
+/** Abre o documento HTML, o menu lateral e o conteúdo principal.
+ * $body_class: classe extra no <body> (ex.: 'sem-player' na tela de
+ * karaokê, que esconde o player global — ver pagina_rodape). */
+function pagina_topo(string $titulo, ?array $user = null, array $head_extra = [], string $body_class = ''): void
 {
     $titulo_completo = $titulo === '' ? APP_NAME : $titulo . ' — ' . APP_NAME;
     $script = basename((string) ($_SERVER['SCRIPT_NAME'] ?? ''));
@@ -38,10 +40,10 @@ function pagina_topo(string $titulo, ?array $user = null, array $head_extra = []
 <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
 <link rel="manifest" href="<?= e(u('manifest.json')) ?>">
 <link rel="icon" type="image/svg+xml" href="<?= e(u('assets/icons/icon-192.svg')) ?>">
-<link rel="stylesheet" href="<?= e(u('assets/css/style.css')) ?>">
+<link rel="stylesheet" href="<?= e(u('assets/css/style.css')) ?>?v=<?= e(APP_VERSAO) ?>">
 <?php foreach ($head_extra as $extra) { echo $extra . "\n"; } ?>
 </head>
-<body data-base-path="<?= e(BASE_PATH) ?>">
+<body data-base-path="<?= e(BASE_PATH) ?>"<?= $body_class !== '' ? ' class="' . e($body_class) . '"' : '' ?>>
 <div class="app-shell">
 <aside class="sidebar" aria-label="Menu principal">
   <a class="marca" href="<?= e(u('index.php')) ?>">
@@ -88,8 +90,11 @@ function pagina_topo(string $titulo, ?array $user = null, array $head_extra = []
 <?php
 }
 
-/** Fecha o conteúdo, o player fixo e o documento HTML. */
-function pagina_rodape(array $scripts = []): void
+/** Fecha o conteúdo, o player fixo e o documento HTML.
+ * $com_player_global=false esconde o player global fixo (usado na tela de
+ * karaokê, onde o único controle de play/pause é o do palco — senão ficam
+ * dois botões PLAY na tela). Nas demais páginas o player continua normal. */
+function pagina_rodape(array $scripts = [], bool $com_player_global = true): void
 {
     ?>
 </main>
@@ -100,6 +105,7 @@ function pagina_rodape(array $scripts = []): void
 </div><!-- .app-main -->
 </div><!-- .app-shell -->
 
+<?php if ($com_player_global): ?>
 <div class="player-bar" id="player-bar" role="region" aria-label="Player">
   <div class="pb-capa">
     <img id="pb-capa" src="<?= e(u('assets/icons/icon-192.svg')) ?>" alt="" width="56" height="56">
@@ -128,6 +134,7 @@ function pagina_rodape(array $scripts = []): void
   </div>
   <audio id="player-bar-audio" preload="metadata"></audio>
 </div>
+<?php endif; ?>
 
 <nav class="nav-mobile" aria-label="Navegação principal no celular">
   <a href="<?= e(u('index.php')) ?>">⌂<span>Início</span></a>
@@ -141,7 +148,7 @@ function pagina_rodape(array $scripts = []): void
 </nav>
 
 <?php foreach ($scripts as $script): ?>
-<script src="<?= e(u($script)) ?>"></script>
+<script src="<?= e(u($script)) ?>?v=<?= e(APP_VERSAO) ?>"></script>
 <?php endforeach; ?>
 </body>
 </html>

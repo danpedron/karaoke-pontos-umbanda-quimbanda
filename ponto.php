@@ -21,7 +21,7 @@ if ($ponto === null || ((string) $ponto['status'] === 'oculto' && !is_admin_user
     http_response_code(404);
     pagina_topo('Ponto não encontrado', $user);
     echo '<p class="vazio">Ponto não encontrado ou indisponível. <a href="' . e(u('index.php')) . '">Voltar ao catálogo</a>.</p>';
-    pagina_rodape(['assets/js/app.js']);
+    pagina_rodape(['assets/js/app.js'], false);
     exit;
 }
 
@@ -65,7 +65,9 @@ $dados_js = [
         ? u('data/pontos/' . rawurlencode(basename((string) $ponto['ponto_arquivo']))) : null,
 ];
 
-pagina_topo((string) $ponto['titulo'], $user);
+/* Tela de karaokê: sem o player global fixo — o único play/pause é o do
+ * palco (senão ficam dois botões PLAY na tela). */
+pagina_topo((string) $ponto['titulo'], $user, [], 'sem-player');
 ?>
 
 <p class="migalha"><a href="<?= e(u('index.php')) ?>">← Catálogo</a></p>
@@ -175,4 +177,4 @@ pagina_topo((string) $ponto['titulo'], $user);
   window.KARAOKE = <?= json_encode($dados_js, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
 </script>
 
-<?php pagina_rodape(['assets/js/app.js', 'assets/js/karaoke.js']); ?>
+<?php pagina_rodape(['assets/js/app.js', 'assets/js/karaoke.js'], false); ?>

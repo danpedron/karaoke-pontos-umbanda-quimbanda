@@ -69,6 +69,14 @@ bash /var/www/karaoke/deploy/setup-server.sh
 - O bloco de `deploy/nginx-karaoke-location.conf` garante `Cache-Control:
   no-store` para o service worker, o manifest e a entrada `/karaoke/`
   (sem isso o navegador pode servir um `sw.js` velho).
+- **Regra de ouro do cache: ao mudar CSS ou JS, suba `APP_VERSAO`
+  (`includes/bootstrap.php`) e `VERSAO_CACHE` (`sw.js`) JUNTOS.** As
+  páginas pedem os arquivos com `?v=...` e o SW usa o nome do cache
+  novo — sem isso o navegador serve CSS/JS velhos do cache (o SW é
+  cache-first) enquanto o HTML já é o novo, e a tela quebra sem nenhum
+  erro visível. Foi o que aconteceu em 07/12/2026: a v2 nunca foi subida
+  entre o redesign Spotify e a legenda sobre a imagem, e a letra ficou
+  travada como lista estática abaixo da imagem.
 - O service worker é registrado com escopo `/karaoke/` (o arquivo vive
   em `/karaoke/sw.js`); o PWA só instala com HTTPS — o vhost já tem
   certificado válido.

@@ -201,10 +201,20 @@
       else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       return;
     }
+    if (!palco.requestFullscreen && !palco.webkitRequestFullscreen) return;
     var p = palco.requestFullscreen
       ? palco.requestFullscreen()
       : (palco.webkitRequestFullscreen ? palco.webkitRequestFullscreen() : null);
     if (p && p.catch) p.catch(function () { /* gesto/teclado sem permissão: fica no normal */ });
+  }
+  /* Se o navegador não tem Fullscreen API, os botões somem em vez de
+   * ficarem mortos na tela (antes, com JS velho em cache, eles não faziam
+   * nada e pareciam quebrados). */
+  var fullscreenSuportado = !!(palco && (palco.requestFullscreen || palco.webkitRequestFullscreen));
+  if (!fullscreenSuportado) {
+    [btnFullscreen, btnFullscreenPalco, btnSairFullscreen].forEach(function (b) {
+      if (b) b.style.display = 'none';
+    });
   }
   if (palco) {
     [btnFullscreen, btnFullscreenPalco, btnSairFullscreen].forEach(function (b) {

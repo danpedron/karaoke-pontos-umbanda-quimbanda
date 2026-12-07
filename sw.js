@@ -10,16 +10,24 @@
 
 'use strict';
 
-var VERSAO_CACHE = 'karaoke-app-v2';
+var VERSAO_CACHE = 'karaoke-app-v3';
+/* IMPORTANTE: ao mudar CSS/JS, suba APP_VERSAO (includes/bootstrap.php) e
+ * VERSAO_CACHE aqui JUNTOS. A versão anterior (v2) nunca foi subida entre o
+ * redesign Spotify e a legenda sobre a imagem: o SW novo instalou com o
+ * mesmo nome de cache, o activate() manteve as entradas antigas e o
+ * cache-first continuou servindo CSS/JS velhos para sempre, enquanto o
+ * HTML (network-first) já era o novo — a letra aparecia como lista estática
+ * abaixo da imagem e nunca avançava. As URLs com ?v=... garantem que mesmo
+ * um SW antigo busque os arquivos novos da rede. */
 
 var SHELL = [
   './',
   './index.php',
   './manifest.json',
-  './assets/css/style.css',
-  './assets/js/app.js',
-  './assets/js/karaoke.js',
-  './assets/js/editor.js',
+  './assets/css/style.css?v=3',
+  './assets/js/app.js?v=3',
+  './assets/js/karaoke.js?v=3',
+  './assets/js/editor.js?v=3',
   './assets/icons/icon-192.svg',
   './assets/icons/icon-512.svg',
   './assets/img/entidades/geral.svg',

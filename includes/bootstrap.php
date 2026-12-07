@@ -54,6 +54,11 @@ function karaoke_detect_base_path(?string $app_base): string
 
 define('BASE_PATH', karaoke_detect_base_path($app_base));
 define('APP_NAME', $app_name);
+/* Versão dos arquivos estáticos (CSS/JS): usada como ?v= nas URLs e no
+ * Service Worker. SUBA JUNTO COM VERSAO_CACHE (sw.js) a cada deploy que
+ * mudar CSS ou JS — sem isso o navegador continua servindo os arquivos
+ * velhos do cache (foi o que quebrou a legenda do karaokê em 07/12/2026). */
+define('APP_VERSAO', '3');
 define('UPLOAD_MAX_MB', (int) $upload_max_mb);
 define('AUDIO_DIR', __DIR__ . '/../data/audio');
 define('PONTO_DIR', __DIR__ . '/../data/pontos');
